@@ -46,9 +46,7 @@ except Exception:
     raise
 
 
-def doc_features(
-    doc: Dict[str, Any], tokens: List[str], q_tris: List[str]
-) -> Dict[str, float]:
+def doc_features(doc: Dict[str, Any], tokens: List[str], q_tris: List[str]) -> Dict[str, float]:
     doc_titles = [t.lower() for t in (doc.get("title_tokens") or [])]
     doc_quality = [t.lower() for t in (doc.get("quality_tokens") or [])]
     doc_codec = [t.lower() for t in (doc.get("codec_tokens") or [])]
@@ -98,12 +96,8 @@ def suggest_weights(
 
 def main():
     parser = argparse.ArgumentParser(description="Interactive search tuning tool")
-    parser.add_argument(
-        "--save", type=str, default=None, help="Save suggestions to a JSON file"
-    )
-    parser.add_argument(
-        "--per-page", type=int, default=8, help="Results per query display"
-    )
+    parser.add_argument("--save", type=str, default=None, help="Save suggestions to a JSON file")
+    parser.add_argument("--per-page", type=int, default=8, help="Results per query display")
     parser.add_argument(
         "--use-stream",
         action="store_true",
@@ -124,9 +118,7 @@ def main():
         DB_NAME = DB_NAME or (settings.DB_NAME if settings else None)
 
     # If using remote streaming endpoint, we do not require local Mongo.
-    stream_url = args.stream_url or os.getenv(
-        "SEARCH_STREAM_URL", "http://127.0.0.1:10000/search/stream"
-    )
+    stream_url = args.stream_url or os.getenv("SEARCH_STREAM_URL", "http://127.0.0.1:10000/search/stream")
     if args.use_stream:
         ms = None
         fi = None
@@ -138,16 +130,12 @@ def main():
         ms = MongoService(
             MONGO_URI,
             DB_NAME,
-            connect_timeout_ms=(
-                settings.MONGO_CONNECT_TIMEOUT_MS if settings else 10000
-            ),
+            connect_timeout_ms=(settings.MONGO_CONNECT_TIMEOUT_MS if settings else 10000),
         )
         ms.connect()
         fi = FileIndex(ms.db)
 
-    print(
-        "Interactive tuning: enter queries and mark relevant results. Empty query to finish."
-    )
+    print("Interactive tuning: enter queries and mark relevant results. Empty query to finish.")
 
     positives = []
     negatives = []
@@ -166,9 +154,7 @@ def main():
             # consume NDJSON stream and collect up to per_page results
             try:
                 params = {"q": q, "per_batch": str(args.per_page)}
-                with httpx.stream(
-                    "GET", stream_url, params=params, timeout=None
-                ) as resp:
+                with httpx.stream("GET", stream_url, params=params, timeout=None) as resp:
                     if resp.status_code != 200:
                         print(f"Stream request failed: {resp.status_code}")
                     else:
@@ -186,9 +172,7 @@ def main():
                 print("Stream error:", exc)
                 rows = []
         else:
-            res = fi.search_with_ranking(
-                tokens=tokens, query=q, page=1, per_page=args.per_page
-            )
+            res = fi.search_with_ranking(tokens=tokens, query=q, page=1, per_page=args.per_page)
             rows = res.get("results", [])
         if not rows:
             print("No results for this query.")
@@ -198,13 +182,9 @@ def main():
             fname = doc.get("filename") or "<no-filename>"
             score = doc.get("_score", 0.0)
             short = fname[:80]
-            print(
-                f" {idx}. {short} | score={score:.3f} chat={doc.get('chat_id')} msg={doc.get('message_id')}"
-            )
+            print(f" {idx}. {short} | score={score:.3f} chat={doc.get('chat_id')} msg={doc.get('message_id')}")
         # prompt for positive indices
-        s = input(
-            "Enter space-separated indexes considered relevant (e.g. '1 3') or blank: "
-        ).strip()
+        s = input("Enter space-separated indexes considered relevant (e.g. '1 3') or blank: ").strip()
         pos_idxs = []
         if s:
             try:
@@ -219,9 +199,7 @@ def main():
             else:
                 negatives.append(feats)
 
-        print(
-            f"Recorded {len(pos_idxs)} positives, {len(rows) - len(pos_idxs)} negatives for this query"
-        )
+        print(f"Recorded {len(pos_idxs)} positives, {len(rows) - len(pos_idxs)} negatives for this query")
 
     # compute aggregate means
     pos_means = aggregate_feature_means(positives)

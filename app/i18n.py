@@ -27,9 +27,7 @@ SUPPORTED = ("en", "ar")
 
 # Arabic letters (incl. Persian/Urdu additions) vs Latin letters, used only to
 # pick a reply language; matching itself never depends on this.
-_AR_LETTER_RE = re.compile(
-    "[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]"
-)
+_AR_LETTER_RE = re.compile("[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]")
 _LATIN_LETTER_RE = re.compile(r"[A-Za-z]")
 
 MESSAGES: Dict[str, Dict[str, str]] = {
@@ -165,9 +163,7 @@ def resolve_lang(explicit: Optional[str] = None, text: Optional[str] = None) -> 
     return env_lang()
 
 
-def t(
-    key: str, lang: Optional[str] = None, text: Optional[str] = None, **kwargs
-) -> str:
+def t(key: str, lang: Optional[str] = None, text: Optional[str] = None, **kwargs) -> str:
     """Translated message for *key* (English when a translation is missing)."""
     chosen = resolve_lang(lang, text)
     catalog = MESSAGES.get(chosen) or MESSAGES["en"]

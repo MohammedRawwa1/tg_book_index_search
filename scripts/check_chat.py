@@ -52,9 +52,7 @@ async def main():
                 "ERROR: SQLite session database is locked. Another process may be using the same Pyrogram session file."
             )
             print("Recommendations:")
-            print(
-                " - Stop other processes that might be using the same session file (e.g., your deployed service)."
-            )
+            print(" - Stop other processes that might be using the same session file (e.g., your deployed service).")
             print(
                 " - Use an exported session string instead of a file: create one with `scripts/create_user_session.py` and set `SESSION_STRING` in your environment."
             )
@@ -68,9 +66,7 @@ async def main():
         raise
     except struct.error as e:
         # Corrupt or incompatible session file (binary unpack failed)
-        print(
-            "ERROR: Failed to read session data — the session file appears corrupt or incompatible."
-        )
+        print("ERROR: Failed to read session data — the session file appears corrupt or incompatible.")
         if session_string:
             print(
                 "You provided a SESSION_STRING, but the client failed when loading session data in memory. This may indicate an incompatible Pyrogram version or malformed session string."
@@ -108,11 +104,7 @@ async def main():
     print("me:", await c.get_me())
     # Chat ids are read from the environment only - no group id is stored in
     # this repo. Same "try variations" idea, for whatever ids you pass in.
-    raw_ids = [
-        part.strip()
-        for part in (os.getenv("CHECK_CHAT_IDS") or "").split(",")
-        if part.strip()
-    ]
+    raw_ids = [part.strip() for part in (os.getenv("CHECK_CHAT_IDS") or "").split(",") if part.strip()]
     if not raw_ids:
         print("CHECK_CHAT_IDS is not set (comma-separated chat ids); no id to probe.")
     ids: list = []

@@ -116,9 +116,7 @@ class AsyncSearchCache:
                     self._cache[key] = {
                         "value": val,
                         "expires_at": (
-                            exp.timestamp()
-                            if exp and isinstance(exp, datetime)
-                            else time.time() + self.default_ttl
+                            exp.timestamp() if exp and isinstance(exp, datetime) else time.time() + self.default_ttl
                         ),
                         "metadata": doc.get("metadata"),
                     }
@@ -191,11 +189,7 @@ class AsyncSearchCache:
     async def invalidate_by_query(self, query: str) -> None:
         # remove memory entries matching metadata.query
         async with self._lock:
-            keys = [
-                k
-                for k, v in list(self._cache.items())
-                if (v.get("metadata") or {}).get("query") == query
-            ]
+            keys = [k for k, v in list(self._cache.items()) if (v.get("metadata") or {}).get("query") == query]
             for k in keys:
                 try:
                     del self._cache[k]

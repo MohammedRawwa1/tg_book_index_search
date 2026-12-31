@@ -60,9 +60,7 @@ def _norm_from_filename(filename: str) -> str:
         return s.lower()
 
 
-def build_update_for_doc(
-    doc: Dict[str, Any], refresh_tokens: bool = False
-) -> Dict[str, Any]:
+def build_update_for_doc(doc: Dict[str, Any], refresh_tokens: bool = False) -> Dict[str, Any]:
     title_tokens = doc.get("title_tokens") or []
     quality_tokens = doc.get("quality_tokens") or []
     codec_tokens = doc.get("codec_tokens") or []
@@ -142,16 +140,10 @@ def _coerce_id(raw):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Reindex files collection: recompute search_text & trigrams"
-    )
+    parser = argparse.ArgumentParser(description="Reindex files collection: recompute search_text & trigrams")
     parser.add_argument("--batch-size", type=int, default=500, help="Bulk batch size")
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Don't write; just preview updates"
-    )
-    parser.add_argument(
-        "--limit", type=int, default=0, help="Limit documents processed (0 = all)"
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Don't write; just preview updates")
+    parser.add_argument("--limit", type=int, default=0, help="Limit documents processed (0 = all)")
     parser.add_argument(
         "--skip-trigrams",
         action="store_true",
@@ -223,14 +215,9 @@ def main():
             try:
                 return list(col.find(q).sort("_id", 1).limit(fetch_size))
             except (AutoReconnect, CursorNotFound) as exc:
-                print(
-                    f"Fetch failed ({type(exc).__name__}) after _id={after_id}; "
-                    f"retry {attempt}/3"
-                )
+                print(f"Fetch failed ({type(exc).__name__}) after _id={after_id}; retry {attempt}/3")
                 time.sleep(2.0 * attempt)
-        raise SystemExit(
-            f"Mongo kept dropping the cursor; rerun with --start-after {tail['_id']}"
-        )
+        raise SystemExit(f"Mongo kept dropping the cursor; rerun with --start-after {tail['_id']}")
 
     def _iter_docs():
         after_id = start_after
@@ -265,9 +252,7 @@ def main():
                 f"[DRY] _id={doc.get('_id')} -> search_text_len={len(upd.get('search_text', ''))} trigrams={len(upd.get('trigrams', []))}"
             )
         else:
-            bulk_ops.append(
-                UpdateOne({"_id": doc.get("_id")}, {"$set": upd}, upsert=False)
-            )
+            bulk_ops.append(UpdateOne({"_id": doc.get("_id")}, {"$set": upd}, upsert=False))
         if not args.dry_run and len(bulk_ops) >= args.batch_size:
             try:
                 res = col.bulk_write(bulk_ops, ordered=False)

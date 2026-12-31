@@ -31,9 +31,7 @@ def register_indexer(client: Client, mongo):
         "pdf,epub,mobi,azw3,azw,cbz,cbr,txt,rtf,doc,docx,odt",
     )
     try:
-        ALLOWED_EXTS = [
-            e.strip().lower() for e in allowed_exts_raw.split(",") if e.strip()
-        ]
+        ALLOWED_EXTS = [e.strip().lower() for e in allowed_exts_raw.split(",") if e.strip()]
     except Exception:
         ALLOWED_EXTS = ["pdf", "epub", "mobi", "azw3", "azw", "txt", "doc", "docx"]
 
@@ -41,9 +39,7 @@ def register_indexer(client: Client, mongo):
     async def _on_message(client: Client, message: Message):
         # Skip messages sent by bots (chatbots/automated accounts)
         try:
-            if getattr(message, "from_user", None) and getattr(
-                message.from_user, "is_bot", False
-            ):
+            if getattr(message, "from_user", None) and getattr(message.from_user, "is_bot", False):
                 return
         except Exception:
             pass
@@ -77,14 +73,10 @@ def register_indexer(client: Client, mongo):
         duration = getattr(attachment, "duration", None)
         width = getattr(attachment, "width", None)
         height = getattr(attachment, "height", None)
-        codec = getattr(attachment, "mime_type", None) or getattr(
-            attachment, "mime", None
-        )
+        codec = getattr(attachment, "mime_type", None) or getattr(attachment, "mime", None)
         # attempt to capture thumbnail file_id when available
         thumbnail = None
-        thumb_obj = getattr(attachment, "thumb", None) or getattr(
-            attachment, "thumbnail", None
-        )
+        thumb_obj = getattr(attachment, "thumb", None) or getattr(attachment, "thumbnail", None)
         if thumb_obj:
             try:
                 thumbnail = getattr(thumb_obj, "file_id", None)
@@ -123,9 +115,7 @@ def register_indexer(client: Client, mongo):
     async def _on_edit(client: Client, message: Message):
         # Skip edits from bots
         try:
-            if getattr(message, "from_user", None) and getattr(
-                message.from_user, "is_bot", False
-            ):
+            if getattr(message, "from_user", None) and getattr(message.from_user, "is_bot", False):
                 return
         except Exception:
             pass
@@ -161,13 +151,9 @@ def register_indexer(client: Client, mongo):
         duration = getattr(attachment, "duration", None)
         width = getattr(attachment, "width", None)
         height = getattr(attachment, "height", None)
-        codec = getattr(attachment, "mime_type", None) or getattr(
-            attachment, "mime", None
-        )
+        codec = getattr(attachment, "mime_type", None) or getattr(attachment, "mime", None)
         thumbnail = None
-        thumb_obj = getattr(attachment, "thumb", None) or getattr(
-            attachment, "thumbnail", None
-        )
+        thumb_obj = getattr(attachment, "thumb", None) or getattr(attachment, "thumbnail", None)
         if thumb_obj:
             try:
                 thumbnail = getattr(thumb_obj, "file_id", None)
@@ -247,10 +233,7 @@ async def backfill_history(
             try:
                 async for d in client.get_dialogs(limit=1000):
                     try:
-                        if (
-                            getattr(d.chat, "id", None) == target_chat_id
-                            or getattr(d.chat, "id", None) == peer_id
-                        ):
+                        if getattr(d.chat, "id", None) == target_chat_id or getattr(d.chat, "id", None) == peer_id:
                             found = d.chat
                             break
                     except Exception:
@@ -297,9 +280,7 @@ async def backfill_history(
             "ALLOWED_DOC_EXTENSIONS",
             "pdf,epub,mobi,azw3,azw,cbz,cbr,txt,rtf,doc,docx,odt",
         )
-        ALLOWED_EXTS = [
-            e.strip().lower() for e in allowed_exts_raw.split(",") if e.strip()
-        ]
+        ALLOWED_EXTS = [e.strip().lower() for e in allowed_exts_raw.split(",") if e.strip()]
     except Exception:
         ALLOWED_EXTS = ["pdf", "epub", "mobi", "azw3", "azw", "txt", "doc", "docx"]
 
@@ -505,14 +486,10 @@ async def backfill_history(
     for msg in reversed(pending):
         stats["scanned"] += 1
         msg_id = getattr(msg, "message_id", getattr(msg, "id", None))
-        chat_id_val = (
-            getattr(msg.chat, "id", None) if getattr(msg, "chat", None) else None
-        )
+        chat_id_val = getattr(msg.chat, "id", None) if getattr(msg, "chat", None) else None
         # Skip messages from bots so we don't index chatbot media
         try:
-            if getattr(msg, "from_user", None) and getattr(
-                msg.from_user, "is_bot", False
-            ):
+            if getattr(msg, "from_user", None) and getattr(msg.from_user, "is_bot", False):
                 stats["skipped_bot"] += 1
                 continue
         except Exception:
@@ -530,9 +507,7 @@ async def backfill_history(
         attachment = None
         is_video_doc = False
         if doc:
-            doc_mime = (
-                getattr(doc, "mime_type", None) or getattr(doc, "mime", None) or ""
-            ).lower()
+            doc_mime = (getattr(doc, "mime_type", None) or getattr(doc, "mime", None) or "").lower()
             doc_name = (getattr(doc, "file_name", None) or "").lower()
             try:
                 if doc_mime.startswith("video/") or doc_name.endswith(
@@ -573,13 +548,9 @@ async def backfill_history(
         duration = getattr(attachment, "duration", None)
         width = getattr(attachment, "width", None)
         height = getattr(attachment, "height", None)
-        codec = getattr(attachment, "mime_type", None) or getattr(
-            attachment, "mime", None
-        )
+        codec = getattr(attachment, "mime_type", None) or getattr(attachment, "mime", None)
         thumbnail = None
-        thumb_obj = getattr(attachment, "thumb", None) or getattr(
-            attachment, "thumbnail", None
-        )
+        thumb_obj = getattr(attachment, "thumb", None) or getattr(attachment, "thumbnail", None)
         if thumb_obj:
             try:
                 thumbnail = getattr(thumb_obj, "file_id", None)

@@ -42,9 +42,7 @@ peers_col = db["peers"]
 
 def add_peer(chat_id: int):
     """Add a new peer to the DB if it doesn't exist yet."""
-    peers_col.update_one(
-        {"chat_id": chat_id}, {"$set": {"chat_id": chat_id}}, upsert=True
-    )
+    peers_col.update_one({"chat_id": chat_id}, {"$set": {"chat_id": chat_id}}, upsert=True)
 
 
 def get_all_peers() -> List[int]:

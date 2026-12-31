@@ -74,8 +74,7 @@ def _choose_telethon_client():
     session = _first_env("TELETHON_SESSION", "SESSION_NAME") or "telethon_backfill"
     if not (api_id and api_hash):
         raise RuntimeError(
-            "Telethon API credentials missing: set API_ID and API_HASH in env "
-            "(or TELETHON_API_ID/TELETHON_API_HASH)"
+            "Telethon API credentials missing: set API_ID and API_HASH in env (or TELETHON_API_ID/TELETHON_API_HASH)"
         )
     try:
         api_id = int(api_id)
@@ -94,9 +93,7 @@ def _resolve_mongo_uri() -> str:
     return resolve_mongo_uri()
 
 
-async def run_backfill(
-    chat_id: int, thread_id: int | None, limit: int = 20000, dry_run: bool = False
-):
+async def run_backfill(chat_id: int, thread_id: int | None, limit: int = 20000, dry_run: bool = False):
     client = _choose_telethon_client()
 
     mongo = MongoService(_resolve_mongo_uri(), settings.DB_NAME)
@@ -131,9 +128,7 @@ async def run_backfill(
         "pdf,epub,mobi,azw3,azw,cbz,cbr,txt,rtf,doc,docx,odt",
     )
     try:
-        ALLOWED_EXTS = {
-            e.strip().lower() for e in allowed_exts_raw.split(",") if e.strip()
-        }
+        ALLOWED_EXTS = {e.strip().lower() for e in allowed_exts_raw.split(",") if e.strip()}
     except Exception:
         ALLOWED_EXTS = {
             "pdf",
@@ -150,31 +145,19 @@ async def run_backfill(
 
     def _extract_filename_from_attachment(attachment, msg):
         # common direct attributes
-        filename = getattr(attachment, "file_name", None) or getattr(
-            attachment, "name", None
-        )
+        filename = getattr(attachment, "file_name", None) or getattr(attachment, "name", None)
         # Telethon Document often stores filename in attributes
-        attrs = getattr(attachment, "attributes", None) or getattr(
-            attachment, "attrs", None
-        )
+        attrs = getattr(attachment, "attributes", None) or getattr(attachment, "attrs", None)
         if not filename and attrs:
             for a in attrs:
-                fname = (
-                    getattr(a, "file_name", None)
-                    or getattr(a, "fileName", None)
-                    or getattr(a, "filename", None)
-                )
+                fname = getattr(a, "file_name", None) or getattr(a, "fileName", None) or getattr(a, "filename", None)
                 if fname:
                     filename = fname
                     break
 
         # try to find a filename-like token in caption/text (any extension)
         if not filename:
-            caption = (
-                getattr(msg, "message", None)
-                or getattr(msg, "text", None)
-                or getattr(msg, "caption", None)
-            )
+            caption = getattr(msg, "message", None) or getattr(msg, "text", None) or getattr(msg, "caption", None)
             if caption:
                 # match any token that looks like name.ext (up to 8-char ext)
                 pattern = r"([\w\-\s\(\)\[\]\.]+\.[A-Za-z0-9]{1,8})"
@@ -184,9 +167,7 @@ async def run_backfill(
 
         # fallback: derive a filename from mime type
         if not filename:
-            mime = getattr(attachment, "mime_type", None) or getattr(
-                attachment, "mime", None
-            )
+            mime = getattr(attachment, "mime_type", None) or getattr(attachment, "mime", None)
             ext = None
             if mime and "/" in mime:
                 subtype = mime.split("/")[-1].lower()
@@ -220,9 +201,7 @@ async def run_backfill(
                     try:
                         if getattr(msg, "reply_to_msg_id", None):
                             # telethon exposes reply_to_msg_id but nested object may be present
-                            if getattr(msg, "reply_to", None) and getattr(
-                                msg.reply_to, "reply_to_top_id", None
-                            ):
+                            if getattr(msg, "reply_to", None) and getattr(msg.reply_to, "reply_to_top_id", None):
                                 rt = msg.reply_to.reply_to_top_id
                     except Exception:
                         rt = None
@@ -258,11 +237,7 @@ async def run_backfill(
                 filename = _extract_filename_from_attachment(attachment, msg)
                 # compute extension from discovered filename for indexing
                 try:
-                    ext = (
-                        (filename.rsplit(".", 1)[1] or "")
-                        if filename and "." in filename
-                        else ""
-                    )
+                    ext = (filename.rsplit(".", 1)[1] or "") if filename and "." in filename else ""
                     ext = ext.lower()
                 except Exception:
                     ext = ""
@@ -283,18 +258,12 @@ async def run_backfill(
                 file_id = getattr(attachment, "file_id", None)
                 file_size = getattr(attachment, "file_size", None)
                 duration = getattr(attachment, "duration", None)
-                width = getattr(attachment, "w", None) or getattr(
-                    attachment, "width", None
-                )
-                height = getattr(attachment, "h", None) or getattr(
-                    attachment, "height", None
-                )
+                width = getattr(attachment, "w", None) or getattr(attachment, "width", None)
+                height = getattr(attachment, "h", None) or getattr(attachment, "height", None)
 
                 doc = {
                     "chat_id": int(chat_id),
-                    "message_thread_id": int(thread_id)
-                    if thread_id is not None
-                    else None,
+                    "message_thread_id": int(thread_id) if thread_id is not None else None,
                     "message_id": int(msg.id),
                     "filename": filename,
                     "extension": ext,
@@ -340,9 +309,7 @@ async def run_backfill(
 def main():
     parser = argparse.ArgumentParser(description="Telethon backfill for chat/topic")
     parser.add_argument("chat", help="Target chat id or username")
-    parser.add_argument(
-        "--thread-id", type=int, default=None, help="Topic/thread id to limit to"
-    )
+    parser.add_argument("--thread-id", type=int, default=None, help="Topic/thread id to limit to")
     parser.add_argument("--limit", type=int, default=20000)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -358,9 +325,7 @@ def main():
     except Exception:
         chat_id = chat
 
-    asyncio.run(
-        run_backfill(chat_id, thread_id=thread_id, limit=limit, dry_run=dry_run)
-    )
+    asyncio.run(run_backfill(chat_id, thread_id=thread_id, limit=limit, dry_run=dry_run))
 
 
 if __name__ == "__main__":

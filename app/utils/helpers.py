@@ -148,9 +148,7 @@ def encode_search_callback_token(token: str, page: int, per_page: int) -> str:
     return f"S|{token}|{page}|{per_page}"
 
 
-def decode_search_callback(
-    data: str, token_resolver: Optional[callable] = None
-) -> Tuple[str, int, int]:
+def decode_search_callback(data: str, token_resolver: Optional[callable] = None) -> Tuple[str, int, int]:
     """Decode callback data.
 
     Supports two formats:
@@ -241,34 +239,22 @@ def build_result_keyboard(results: list, start_index: int = 1) -> InlineKeyboard
         rows.append([InlineKeyboardButton(label, url=url)])
         # second row: action buttons (mark duplicate / ignore / report)
         action_row = [
-            InlineKeyboardButton(
-                "Mark Duplicate", callback_data=f"R|dup|{chat_id}|{msg_id}"
-            ),
-            InlineKeyboardButton(
-                "Ignore", callback_data=f"R|ignore|{chat_id}|{msg_id}"
-            ),
-            InlineKeyboardButton(
-                "Report", callback_data=f"R|report|{chat_id}|{msg_id}"
-            ),
+            InlineKeyboardButton("Mark Duplicate", callback_data=f"R|dup|{chat_id}|{msg_id}"),
+            InlineKeyboardButton("Ignore", callback_data=f"R|ignore|{chat_id}|{msg_id}"),
+            InlineKeyboardButton("Report", callback_data=f"R|report|{chat_id}|{msg_id}"),
         ]
         # if this result belongs to a forum/topic (message_thread_id), add a reindex button
         try:
             tid = r.get("message_thread_id")
             if tid is not None:
-                action_row.append(
-                    InlineKeyboardButton(
-                        "Reindex Topic", callback_data=f"R|reindex|{chat_id}|{tid}"
-                    )
-                )
+                action_row.append(InlineKeyboardButton("Reindex Topic", callback_data=f"R|reindex|{chat_id}|{tid}"))
         except Exception:
             pass
         rows.append(action_row)
     return InlineKeyboardMarkup(rows)
 
 
-def build_pagination_keyboard(
-    query: str, page: int, per_page: int, total: int
-) -> InlineKeyboardMarkup:
+def build_pagination_keyboard(query: str, page: int, per_page: int, total: int) -> InlineKeyboardMarkup:
     pages = (total + per_page - 1) // per_page
 
     def _make_cb(q: str, p: int, per: int) -> str:
@@ -286,18 +272,10 @@ def build_pagination_keyboard(
     buttons = []
     # Prev
     if page > 1:
-        buttons.append(
-            InlineKeyboardButton(
-                t("prev", lang), callback_data=_make_cb(query, page - 1, per_page)
-            )
-        )
+        buttons.append(InlineKeyboardButton(t("prev", lang), callback_data=_make_cb(query, page - 1, per_page)))
     # Home (go to first page)
     if page > 1:
-        buttons.append(
-            InlineKeyboardButton(
-                t("home", lang), callback_data=_make_cb(query, 1, per_page)
-            )
-        )
+        buttons.append(InlineKeyboardButton(t("home", lang), callback_data=_make_cb(query, 1, per_page)))
     # Page indicator
     buttons.append(
         InlineKeyboardButton(
@@ -307,18 +285,10 @@ def build_pagination_keyboard(
     )
     # End (go to last page)
     if page < pages:
-        buttons.append(
-            InlineKeyboardButton(
-                t("end", lang), callback_data=_make_cb(query, pages, per_page)
-            )
-        )
+        buttons.append(InlineKeyboardButton(t("end", lang), callback_data=_make_cb(query, pages, per_page)))
     # Next
     if page < pages:
-        buttons.append(
-            InlineKeyboardButton(
-                t("next", lang), callback_data=_make_cb(query, page + 1, per_page)
-            )
-        )
+        buttons.append(InlineKeyboardButton(t("next", lang), callback_data=_make_cb(query, page + 1, per_page)))
 
     return InlineKeyboardMarkup([buttons])
 
@@ -841,17 +811,9 @@ def render_paginated_page(
     max_links = (
         max_links_per_page
         if max_links_per_page is not None
-        else (
-            getattr(settings, "MAX_LINKS_PER_PAGE", 100)
-            if settings is not None
-            else 100
-        )
+        else (getattr(settings, "MAX_LINKS_PER_PAGE", 100) if settings is not None else 100)
     )
-    page_total = (
-        page.get("total_results")
-        if page.get("total_results") is not None
-        else (len(gp) * max_links)
-    )
+    page_total = page.get("total_results") if page.get("total_results") is not None else (len(gp) * max_links)
     # Prefer the header the page was created with (already carries the exact
     # total, e.g. "Search: reading — 1065 results — part 2/22"); only build one from
     # the query/total metadata when the page has none.
@@ -869,10 +831,7 @@ def render_paginated_page(
 
     # Build full Markdown body (do not truncate here; callers decide how to split)
     md_header = (
-        (header_text if header_text.startswith(("*", "_")) else "*" + header_text + "*")
-        + "\n\n"
-        if header_text
-        else ""
+        (header_text if header_text.startswith(("*", "_")) else "*" + header_text + "*") + "\n\n" if header_text else ""
     )
     # Prefer Markdown-safe content when available
     md_body = content_md_safe or content_plain or ""

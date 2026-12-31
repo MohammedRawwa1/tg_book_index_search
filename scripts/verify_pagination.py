@@ -40,9 +40,7 @@ async def main():
         if cur_idx > 0:
             nav.append({"text": "⬅️ Prev", "callback_data": f"IP|{gp[cur_idx - 1]}"})
             nav.append({"text": "🏠 Home", "callback_data": f"IP|{gp[0]}"})
-        nav.append(
-            {"text": f"Part {cur_idx + 1}/{max(1, total)}", "callback_data": "noop"}
-        )
+        nav.append({"text": f"Part {cur_idx + 1}/{max(1, total)}", "callback_data": "noop"})
         if total > 0 and cur_idx < total - 1:
             nav.append({"text": "End ⏭", "callback_data": f"IP|{gp[-1]}"})
             nav.append({"text": "Next ➡️", "callback_data": f"IP|{gp[cur_idx + 1]}"})

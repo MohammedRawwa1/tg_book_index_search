@@ -46,16 +46,8 @@ def _choose_client() -> Client:
     """Return a Pyrogram Client configured with BOT_TOKEN."""
     # Prefer SESSION_STRING or explicit API creds from environment to avoid locking local .session files
     session_string = os.getenv("SESSION_STRING") or os.getenv("TELETHON_SESSION")
-    api_id_env = (
-        os.getenv("API_ID")
-        or os.getenv("TELETHON_API_ID")
-        or os.getenv("TELEGRAM_APP_ID")
-    )
-    api_hash_env = (
-        os.getenv("API_HASH")
-        or os.getenv("TELETHON_API_HASH")
-        or os.getenv("TELEGRAM_API_HASH")
-    )
+    api_id_env = os.getenv("API_ID") or os.getenv("TELETHON_API_ID") or os.getenv("TELEGRAM_APP_ID")
+    api_hash_env = os.getenv("API_HASH") or os.getenv("TELETHON_API_HASH") or os.getenv("TELEGRAM_API_HASH")
     if session_string or (api_id_env and api_hash_env):
         params = {"name": "backfill_user"}
         if session_string:
@@ -66,9 +58,7 @@ def _choose_client() -> Client:
             except Exception:
                 params["api_id"] = api_id_env
             params["api_hash"] = str(api_hash_env)
-        print(
-            "Using API/user session for backfill (from SESSION_STRING or API_ID/API_HASH)"
-        )
+        print("Using API/user session for backfill (from SESSION_STRING or API_ID/API_HASH)")
         return Client(**params)
 
     # Project root session detection: prefer any local session file (*.session)
@@ -79,16 +69,8 @@ def _choose_client() -> Client:
         if session_name:
             session_file = project_root / f"{session_name}.session"
             if session_file.exists():
-                api_id = (
-                    os.getenv("API_ID")
-                    or os.getenv("TELETHON_API_ID")
-                    or os.getenv("TELEGRAM_APP_ID")
-                )
-                api_hash = (
-                    os.getenv("API_HASH")
-                    or os.getenv("TELETHON_API_HASH")
-                    or os.getenv("TELEGRAM_API_HASH")
-                )
+                api_id = os.getenv("API_ID") or os.getenv("TELETHON_API_ID") or os.getenv("TELEGRAM_APP_ID")
+                api_hash = os.getenv("API_HASH") or os.getenv("TELETHON_API_HASH") or os.getenv("TELEGRAM_API_HASH")
                 if not (api_id and api_hash):
                     for c in settings.API_CREDENTIALS:
                         if c.get("api_id") and c.get("api_hash"):
@@ -110,16 +92,8 @@ def _choose_client() -> Client:
         if session_files:
             # pick the first session file that isn't a known remote default (best-effort)
             session_name = session_files[0].stem
-            api_id = (
-                os.getenv("API_ID")
-                or os.getenv("TELETHON_API_ID")
-                or os.getenv("TELEGRAM_APP_ID")
-            )
-            api_hash = (
-                os.getenv("API_HASH")
-                or os.getenv("TELETHON_API_HASH")
-                or os.getenv("TELEGRAM_API_HASH")
-            )
+            api_id = os.getenv("API_ID") or os.getenv("TELETHON_API_ID") or os.getenv("TELEGRAM_APP_ID")
+            api_hash = os.getenv("API_HASH") or os.getenv("TELETHON_API_HASH") or os.getenv("TELEGRAM_API_HASH")
             if not (api_id and api_hash):
                 for c in settings.API_CREDENTIALS:
                     if c.get("api_id") and c.get("api_hash"):
@@ -140,16 +114,8 @@ def _choose_client() -> Client:
 
     # fallback: session string (useful when deploying)
     session_string = os.getenv("SESSION_STRING") or os.getenv("TELETHON_SESSION")
-    api_id = (
-        os.getenv("API_ID")
-        or os.getenv("TELETHON_API_ID")
-        or os.getenv("TELEGRAM_APP_ID")
-    )
-    api_hash = (
-        os.getenv("API_HASH")
-        or os.getenv("TELETHON_API_HASH")
-        or os.getenv("TELEGRAM_API_HASH")
-    )
+    api_id = os.getenv("API_ID") or os.getenv("TELETHON_API_ID") or os.getenv("TELEGRAM_APP_ID")
+    api_hash = os.getenv("API_HASH") or os.getenv("TELETHON_API_HASH") or os.getenv("TELEGRAM_API_HASH")
     if session_string or (api_id and api_hash):
         params = {"name": "backfill_user"}
         if session_string:
@@ -170,9 +136,7 @@ def _choose_client() -> Client:
     )
     if bot_token:
         # include API id/hash if present
-        api_id = api_id or next(
-            (c.get("api_id") for c in settings.API_CREDENTIALS if c.get("api_id")), None
-        )
+        api_id = api_id or next((c.get("api_id") for c in settings.API_CREDENTIALS if c.get("api_id")), None)
         api_hash = api_hash or next(
             (c.get("api_hash") for c in settings.API_CREDENTIALS if c.get("api_hash")),
             None,
@@ -244,9 +208,7 @@ async def _run(target_chat_id: Optional[int] = None):
                     resolved = chat
                     print(f"Resolved chat: {chat.title or chat.id}")
                 except Exception as e:
-                    print(
-                        f"get_chat() failed for {target_chat_id}: {e}. Trying username and dialog cache fallback..."
-                    )
+                    print(f"get_chat() failed for {target_chat_id}: {e}. Trying username and dialog cache fallback...")
                     # Try treating target as username (strip @ if present)
                     try:
                         uname = str(target_chat_id)
@@ -264,12 +226,10 @@ async def _run(target_chat_id: Optional[int] = None):
                                     cobj = d.chat
                                     if (
                                         getattr(cobj, "id", None) == target_chat_id
-                                        or getattr(cobj, "username", None)
-                                        == str(target_chat_id)
+                                        or getattr(cobj, "username", None) == str(target_chat_id)
                                         or (
                                             getattr(cobj, "title", "")
-                                            and str(target_chat_id).lower()
-                                            in getattr(cobj, "title", "").lower()
+                                            and str(target_chat_id).lower() in getattr(cobj, "title", "").lower()
                                         )
                                     ):
                                         chat = cobj
@@ -285,9 +245,7 @@ async def _run(target_chat_id: Optional[int] = None):
                             )
                             return
                         resolved = chat
-                        print(
-                            f"Found chat in dialog cache, using: {chat.title or chat.id}"
-                        )
+                        print(f"Found chat in dialog cache, using: {chat.title or chat.id}")
 
                 # ---- Backfill ----
                 # Read runtime override options from env (set by CLI wrapper)
@@ -327,11 +285,7 @@ async def _run(target_chat_id: Optional[int] = None):
                 # ---- Notify owner ----
                 owner = settings.OWNER_ID
                 bot_token = os.getenv("BOT_TOKEN") or next(
-                    (
-                        c.get("bot_token")
-                        for c in settings.API_CREDENTIALS
-                        if c.get("bot_token")
-                    ),
+                    (c.get("bot_token") for c in settings.API_CREDENTIALS if c.get("bot_token")),
                     None,
                 )
 
@@ -355,9 +309,7 @@ async def _run(target_chat_id: Optional[int] = None):
                 diag_secret = os.getenv("DIAG_SECRET")
                 if api_url and diag_secret and not dry_run:
                     try:
-                        invalidate_url = (
-                            api_url.rstrip("/") + "/_admin/cache/invalidate"
-                        )
+                        invalidate_url = api_url.rstrip("/") + "/_admin/cache/invalidate"
                         async with httpx.AsyncClient() as client_http:
                             await client_http.post(
                                 invalidate_url,
@@ -378,9 +330,7 @@ async def _run(target_chat_id: Optional[int] = None):
                 return
             raise
         except struct.error as e:
-            print(
-                "ERROR: Failed to read session data — the session file appears corrupt or incompatible."
-            )
+            print("ERROR: Failed to read session data — the session file appears corrupt or incompatible.")
             project_root = pathlib.Path(__file__).resolve().parents[1]
             session_name = os.getenv("SESSION_NAME") or "backfill_user"
             session_file = project_root / f"{session_name}.session"
@@ -390,9 +340,7 @@ async def _run(target_chat_id: Optional[int] = None):
                     "Recommendation: backup and remove the session file, then re-run `scripts/create_user_session.py --export` to generate a SESSION_STRING."
                 )
             else:
-                print(
-                    "No local session file detected; verify your SESSION_STRING or API_ID/API_HASH."
-                )
+                print("No local session file detected; verify your SESSION_STRING or API_ID/API_HASH.")
             traceback.print_exc()
             return
     except Exception as exc:
@@ -411,9 +359,7 @@ async def _run(target_chat_id: Optional[int] = None):
 
         if is_auth_key_issue:
             print("ERROR: Telegram session/auth key is unregistered or invalid.")
-            print(
-                "This usually means your session string or .session file is expired, revoked, or incompatible."
-            )
+            print("This usually means your session string or .session file is expired, revoked, or incompatible.")
             project_root = pathlib.Path(__file__).resolve().parents[1]
             session_name = os.getenv("SESSION_NAME") or "backfill_user"
             session_file = project_root / f"{session_name}.session"
@@ -430,9 +376,7 @@ async def _run(target_chat_id: Optional[int] = None):
                 )
                 print("To create/export a session string locally, run:")
                 print("  python scripts/create_user_session.py --export")
-                print(
-                    "Then set SESSION_STRING in your environment and re-run the backfill."
-                )
+                print("Then set SESSION_STRING in your environment and re-run the backfill.")
             return
 
         # Unexpected top-level exception; print traceback for debugging.
@@ -440,9 +384,7 @@ async def _run(target_chat_id: Optional[int] = None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Backfill Telegram chat history into Mongo index"
-    )
+    parser = argparse.ArgumentParser(description="Backfill Telegram chat history into Mongo index")
     parser.add_argument("target", nargs="?", help="Target chat id (optional)")
     parser.add_argument(
         "--limit",
@@ -450,9 +392,7 @@ if __name__ == "__main__":
         default=100000,
         help="Number of messages to fetch from history",
     )
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Do not write to DB; run a dry run"
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Do not write to DB; run a dry run")
     parser.add_argument(
         "--no-resume",
         action="store_true",

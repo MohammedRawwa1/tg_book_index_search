@@ -63,11 +63,7 @@ for ln in [
 
 print()
 print("=== normalize_bracket_links ===")
-print(
-    normalize_bracket_links(
-        "[Some Book] https://t.me/c/123/460\n[Tom [Part]] https://t.me/c/123/461"
-    )
-)
+print(normalize_bracket_links("[Some Book] https://t.me/c/123/460\n[Tom [Part]] https://t.me/c/123/461"))
 
 print()
 print("=== md_links_to_clickable ===")

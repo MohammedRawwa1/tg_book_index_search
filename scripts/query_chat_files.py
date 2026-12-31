@@ -19,21 +19,14 @@ CHAT_ID = int(os.getenv("QUERY_CHAT_ID", "0") or 0)
 
 def main():
     if not CHAT_ID:
-        print(
-            "QUERY_CHAT_ID is not set to a chat id (for example QUERY_CHAT_ID=-1001234567890); nothing to query."
-        )
+        print("QUERY_CHAT_ID is not set to a chat id (for example QUERY_CHAT_ID=-1001234567890); nothing to query.")
         return
     uri = settings.MONGO_URI
     db_name = settings.DB_NAME
     try:
         ca = None
         u = uri.lower()
-        if (
-            u.startswith("mongodb+srv://")
-            or "mongodb.net" in u
-            or "tls=true" in u
-            or "ssl=true" in u
-        ):
+        if u.startswith("mongodb+srv://") or "mongodb.net" in u or "tls=true" in u or "ssl=true" in u:
             ca = certifi.where()
         if ca:
             client = MongoClient(uri, tls=True, tlsCAFile=ca)

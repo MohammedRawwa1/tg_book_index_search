@@ -47,9 +47,7 @@ async def main():
         args = [a for a in args if a != "--export"]
 
     # Allow overriding the default session name to avoid conflicts with remote sessions
-    session_name = os.getenv("SESSION_NAME") or (
-        args[0] if len(args) > 0 else "user_session"
-    )
+    session_name = os.getenv("SESSION_NAME") or (args[0] if len(args) > 0 else "user_session")
     creds = [{"name": session_name, "api_id": int(api_id), "api_hash": api_hash}]
     mgr = BotManager(creds)
     try:
@@ -72,13 +70,9 @@ async def main():
                     except Exception as e:
                         print("Failed to export session string:", e)
                 else:
-                    print(
-                        "This Pyrogram client does not support exporting session strings in the installed version."
-                    )
+                    print("This Pyrogram client does not support exporting session strings in the installed version.")
 
-        print(
-            "Press Ctrl+C to stop the client once session file is created or when finished."
-        )
+        print("Press Ctrl+C to stop the client once session file is created or when finished.")
         await asyncio.Event().wait()
     except KeyboardInterrupt:
         pass

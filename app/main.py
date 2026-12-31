@@ -9,9 +9,7 @@ from app.utils.logger import logger
 
 async def _start() -> None:
     # initialize mongo
-    mongo = MongoService(
-        settings.MONGO_URI, settings.DB_NAME, settings.MONGO_CONNECT_TIMEOUT_MS
-    )
+    mongo = MongoService(settings.MONGO_URI, settings.DB_NAME, settings.MONGO_CONNECT_TIMEOUT_MS)
     try:
         mongo.connect()
         mongo.ensure_indexes()
@@ -65,9 +63,7 @@ async def _start() -> None:
             try:
                 await client.set_bot_commands(commands)
             except Exception:
-                logger.debug(
-                    "set_bot_commands skipped for %s", getattr(client, "name", "client")
-                )
+                logger.debug("set_bot_commands skipped for %s", getattr(client, "name", "client"))
     except Exception:
         logger.exception("could not publish the command menu")
 

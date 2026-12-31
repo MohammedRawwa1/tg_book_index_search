@@ -47,9 +47,7 @@ def main():
         sys.exit(2)
 
     coll = mongo.db.get_collection("files")
-    cursor = coll.find({"chat_id": chat_id}).sort(
-        [("message_thread_id", 1), ("timestamp", 1)]
-    )
+    cursor = coll.find({"chat_id": chat_id}).sort([("message_thread_id", 1), ("timestamp", 1)])
 
     groups = defaultdict(list)
     for d in cursor:

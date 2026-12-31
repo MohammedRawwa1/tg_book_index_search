@@ -88,13 +88,9 @@ async def try_send(
 
 
 async def main():
-    p = argparse.ArgumentParser(
-        description="Test GUI: create internal page and optionally send GUI message"
-    )
+    p = argparse.ArgumentParser(description="Test GUI: create internal page and optionally send GUI message")
     p.add_argument("--query", required=True)
-    p.add_argument(
-        "--count", type=int, default=6, help="Number of sample links to create"
-    )
+    p.add_argument("--count", type=int, default=6, help="Number of sample links to create")
     p.add_argument(
         "--live",
         action="store_true",
@@ -202,9 +198,7 @@ async def main():
             nav.append({"text": "⬅️ Prev", "callback_data": f"IP|{prev_id}"})
         if home_id:
             nav.append({"text": "🏠 Home", "callback_data": f"IP|{home_id}"})
-    nav.append(
-        {"text": f"Part {cur_idx + 1}/{max(1, total_pg)}", "callback_data": "noop"}
-    )
+    nav.append({"text": f"Part {cur_idx + 1}/{max(1, total_pg)}", "callback_data": "noop"})
     if total_pg > 0 and cur_idx < total_pg - 1:
         next_id = gp_ids[cur_idx + 1] if cur_idx + 1 < len(gp_ids) else None
         end_id = gp_ids[-1] if gp_ids else None
@@ -256,14 +250,10 @@ async def main():
             if kept:
                 body_part = "\n".join(kept) + note
             else:
-                body_part = (
-                    "_Results too large to display. Use navigation to view parts._"
-                )
+                body_part = "_Results too large to display. Use navigation to view parts._"
             full_text = header + body_part
 
-        ok, resp = await try_send(
-            token, chat_id, full_text, reply_markup, parse_modes=["Markdown", None]
-        )
+        ok, resp = await try_send(token, chat_id, full_text, reply_markup, parse_modes=["Markdown", None])
         if not ok:
             print("All send attempts failed. See logs above.")
             sys.exit(5)

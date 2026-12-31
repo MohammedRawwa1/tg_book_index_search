@@ -27,9 +27,7 @@ from datetime import datetime
 
 
 def parse_args():
-    p = argparse.ArgumentParser(
-        description="Delete duplicate file docs by normalized filename"
-    )
+    p = argparse.ArgumentParser(description="Delete duplicate file docs by normalized filename")
     p.add_argument(
         "--preview",
         type=int,
@@ -111,10 +109,7 @@ def main():
             if tokens:
                 norm = " ".join(str(t).lower() for t in tokens)
             else:
-                norm = (
-                    fi._normalize_filename(d.get("filename") or "")
-                    or (d.get("norm_filename") or "").strip()
-                )
+                norm = fi._normalize_filename(d.get("filename") or "") or (d.get("norm_filename") or "").strip()
         except Exception:
             norm = (d.get("norm_filename") or "").strip()
 
@@ -179,9 +174,7 @@ def main():
     for (chat_id, norm), docs in groups.items():
         for d in docs:
             if (d.get("norm_filename") or "") != norm:
-                updates.append(
-                    UpdateOne({"_id": d.get("_id")}, {"$set": {"norm_filename": norm}})
-                )
+                updates.append(UpdateOne({"_id": d.get("_id")}, {"$set": {"norm_filename": norm}}))
 
     applied_updates = 0
     try:
@@ -230,9 +223,7 @@ def main():
     print(f"Deleted {deleted_count} documents from duplicate groups.")
 
     # Step 3: ensure remaining documents have norm_filename populated
-    print(
-        "Running full normalization pass to populate any remaining `norm_filename` fields (may take a while)..."
-    )
+    print("Running full normalization pass to populate any remaining `norm_filename` fields (may take a while)...")
     # Call existing migration script to populate remaining norm_filename values
     norm_script = pathlib.Path(__file__).resolve().parent / "compute_norm_filenames.py"
     if not norm_script.exists():

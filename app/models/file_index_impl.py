@@ -58,9 +58,7 @@ class FileIndex:
         self.PREFIX_BOOST = _envf("RANK_PREFIX_BOOST", PREFIX_BOOST)
         self.TRIGRAM_WEIGHT = _envf("RANK_TRIGRAM_WEIGHT", TRIGRAM_WEIGHT)
         self.FILENAME_MATCH = _envf("RANK_FILENAME_MATCH", FILENAME_MATCH)
-        self.FNAME_LEN_PENALTY_DIV = _envf(
-            "RANK_FNAME_LEN_PENALTY_DIV", FNAME_LEN_PENALTY_DIV
-        )
+        self.FNAME_LEN_PENALTY_DIV = _envf("RANK_FNAME_LEN_PENALTY_DIV", FNAME_LEN_PENALTY_DIV)
         self.RECENCY_WEIGHT = _envf("RANK_RECENCY_WEIGHT", 2.0)
         try:
             self.SCAN_LIMIT = int(os.getenv("RANK_SCAN_LIMIT", SCAN_LIMIT))
@@ -140,9 +138,7 @@ class FileIndex:
         doc: Dict[str, Any] = {
             "chat_id": int(chat_id),
             "message_id": int(message_id),
-            "message_thread_id": int(message_thread_id)
-            if message_thread_id is not None
-            else None,
+            "message_thread_id": int(message_thread_id) if message_thread_id is not None else None,
             "filename": filename,
             "extension": extension,
             "title_tokens": token_struct.get("title_tokens", []),
@@ -228,38 +224,28 @@ class FileIndex:
         except Exception:
             pass
 
-    def search_by_tokens(
-        self, tokens: List[str], limit: int = 20
-    ) -> List[Dict[str, Any]]:
+    def search_by_tokens(self, tokens: List[str], limit: int = 20) -> List[Dict[str, Any]]:
         if not tokens:
             return []
         # Any exact token, any word-family prefix ("read" -> "reading"), or the
         # filename itself, so stale stored tokens don't hide results.
         or_clauses = [{"title_tokens": {"$in": tokens}}]
         for pattern in prefix_patterns(tokens):
-            or_clauses.append(
-                {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
-            )
+            or_clauses.append({"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}})
         for pattern in prefix_patterns(tokens, boundary=True):
             or_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
         cursor = self._coll.find({"$or": or_clauses}).sort("timestamp", -1).limit(limit)
         return list(cursor)
 
-    def _prefix_fallback(
-        self, tokens: List[str], limit: int = 50
-    ) -> List[Dict[str, Any]]:
+    def _prefix_fallback(self, tokens: List[str], limit: int = 50) -> List[Dict[str, Any]]:
         # fallback using prefix regex on title tokens or filename, covering each
         # token's word-form variants (create/created/creating, re+install)
         or_clauses = []
         for pattern in variant_patterns(tokens):
-            or_clauses.append(
-                {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
-            )
+            or_clauses.append({"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}})
             or_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
         for pattern in prefix_patterns(tokens):
-            or_clauses.append(
-                {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
-            )
+            or_clauses.append({"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}})
         for pattern in prefix_patterns(tokens, boundary=True):
             or_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
         cursor = self._coll.find({"$or": or_clauses}).limit(limit)
@@ -332,9 +318,7 @@ class FileIndex:
                 if "chat_id" in filters:
                     f_clauses.append({"chat_id": int(filters.get("chat_id"))})
                 if "message_thread_id" in filters:
-                    f_clauses.append(
-                        {"message_thread_id": int(filters.get("message_thread_id"))}
-                    )
+                    f_clauses.append({"message_thread_id": int(filters.get("message_thread_id"))})
                 if "extension" in filters:
                     ext_val = filters.get("extension")
                     if isinstance(ext_val, dict):
@@ -345,26 +329,16 @@ class FileIndex:
                 if "year" in filters:
                     f_clauses.append({"year": int(filters.get("year"))})
                 if "min_duration" in filters:
-                    f_clauses.append(
-                        {"duration": {"$gte": float(filters.get("min_duration"))}}
-                    )
+                    f_clauses.append({"duration": {"$gte": float(filters.get("min_duration"))}})
                 if "max_duration" in filters:
-                    f_clauses.append(
-                        {"duration": {"$lte": float(filters.get("max_duration"))}}
-                    )
+                    f_clauses.append({"duration": {"$lte": float(filters.get("max_duration"))}})
                 if "min_size" in filters:
-                    f_clauses.append(
-                        {"file_size": {"$gte": int(filters.get("min_size"))}}
-                    )
+                    f_clauses.append({"file_size": {"$gte": int(filters.get("min_size"))}})
                 if "max_size" in filters:
-                    f_clauses.append(
-                        {"file_size": {"$lte": int(filters.get("max_size"))}}
-                    )
+                    f_clauses.append({"file_size": {"$lte": int(filters.get("max_size"))}})
                 # resolution bucket: allow providing min_height
                 if "min_height" in filters:
-                    f_clauses.append(
-                        {"height": {"$gte": int(filters.get("min_height"))}}
-                    )
+                    f_clauses.append({"height": {"$gte": int(filters.get("min_height"))}})
             except Exception:
                 pass
 
@@ -395,9 +369,7 @@ class FileIndex:
                     continue
                 seen.add(key)
                 try:
-                    match = classify_match(
-                        q_text, tokens, doc, q_tris, allow_broad=allow_broad
-                    )
+                    match = classify_match(q_text, tokens, doc, q_tris, allow_broad=allow_broad)
                 except Exception:
                     continue
                 if match.tier == NONE_TIER:
@@ -407,9 +379,7 @@ class FileIndex:
                 classified.append(doc)
 
         def _count_at(tier: str) -> int:
-            return sum(
-                1 for d in classified if accepts_tier(d.get("_tier", NONE_TIER), tier)
-            )
+            return sum(1 for d in classified if accepts_tier(d.get("_tier", NONE_TIER), tier))
 
         # Stage 1 — exact token candidates (title/quality/codec hits) plus the
         # word-form variants of every token, so "create" also pulls in
@@ -426,30 +396,16 @@ class FileIndex:
                 {"codec_tokens": {"$in": token_forms}},
             ]
             for pattern in variant_patterns(tokens):
-                stage1_clauses.append(
-                    {
-                        "title_tokens": {
-                            "$elemMatch": {"$regex": pattern, "$options": "i"}
-                        }
-                    }
-                )
+                stage1_clauses.append({"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}})
             # Word-family prefixes ("read" -> "reading"/"reader"). The filename
             # clause keeps retrieval working even when the stored title_tokens
             # are stale, since ranking derives tokens from the filename. Built
             # in its own guard so a bad token cannot cost the exact-token stage.
             try:
                 for pattern in prefix_patterns(tokens):
-                    stage1_clauses.append(
-                        {
-                            "title_tokens": {
-                                "$elemMatch": {"$regex": pattern, "$options": "i"}
-                            }
-                        }
-                    )
+                    stage1_clauses.append({"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}})
                 for pattern in prefix_patterns(tokens, boundary=True):
-                    stage1_clauses.append(
-                        {"filename": {"$regex": pattern, "$options": "i"}}
-                    )
+                    stage1_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
             except Exception:
                 logger.exception(
                     "search_with_ranking: prefix candidate clauses failed for {!r}",
@@ -475,9 +431,7 @@ class FileIndex:
                             }
                         }
                     )
-                    or_clauses.append(
-                        {"filename": {"$regex": pattern, "$options": "i"}}
-                    )
+                    or_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
                 for pattern in prefix_patterns(tokens):
                     or_clauses.append(
                         {
@@ -490,14 +444,8 @@ class FileIndex:
                         }
                     )
                 for pattern in prefix_patterns(tokens, boundary=True):
-                    or_clauses.append(
-                        {"filename": {"$regex": pattern, "$options": "i"}}
-                    )
-                _classify(
-                    self._coll.find(_with_filters({"$or": or_clauses})).limit(
-                        self.SCAN_LIMIT
-                    )
-                )
+                    or_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
+                _classify(self._coll.find(_with_filters({"$or": or_clauses})).limit(self.SCAN_LIMIT))
             except Exception:
                 pass
 
@@ -505,11 +453,7 @@ class FileIndex:
         if not strict and _count_at("typo") < MIN_RESULTS:
             try:
                 if q_tris:
-                    _classify(
-                        self._coll.find(
-                            _with_filters({"trigrams": {"$in": q_tris}})
-                        ).limit(FUZZY_SCAN_LIMIT)
-                    )
+                    _classify(self._coll.find(_with_filters({"trigrams": {"$in": q_tris}})).limit(FUZZY_SCAN_LIMIT))
             except Exception:
                 pass
 
@@ -525,11 +469,7 @@ class FileIndex:
             min_tier_used = "all"
         else:
             min_tier_used = resolve_min_tier(classified, start_tier=start_tier)
-        accepted = [
-            d
-            for d in classified
-            if accepts_tier(d.get("_tier", NONE_TIER), min_tier_used)
-        ]
+        accepted = [d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier_used)]
 
         # deduplicate by filename (case-insensitive) keeping highest-scoring doc
         deduped = {}
@@ -539,9 +479,7 @@ class FileIndex:
                 key = None
                 try:
                     # prefer normalized filename if present; fall back to computed norm
-                    norm = doc.get("norm_filename") or self._normalize_filename(
-                        doc.get("filename") or ""
-                    )
+                    norm = doc.get("norm_filename") or self._normalize_filename(doc.get("filename") or "")
                     norm = (norm or "").strip().lower()
                     if norm:
                         key = norm
@@ -570,9 +508,7 @@ class FileIndex:
                 reverse=True,
             )
         except Exception:
-            final_results.sort(
-                key=lambda r: (r.get("_score", 0.0), r.get("timestamp")), reverse=True
-            )
+            final_results.sort(key=lambda r: (r.get("_score", 0.0), r.get("timestamp")), reverse=True)
 
         # Word-family hits ("read" -> "reading") are equal matches but usually
         # older than the literal ones; lift a few into the first page.
@@ -640,13 +576,9 @@ class FileIndex:
             if "norm_filename" not in doc:
                 try:
                     if doc.get("title_tokens"):
-                        doc["norm_filename"] = " ".join(
-                            [t.lower() for t in doc.get("title_tokens") if t]
-                        )
+                        doc["norm_filename"] = " ".join([t.lower() for t in doc.get("title_tokens") if t])
                     else:
-                        doc["norm_filename"] = self._normalize_filename(
-                            doc.get("filename") or ""
-                        )
+                        doc["norm_filename"] = self._normalize_filename(doc.get("filename") or "")
                 except Exception:
                     doc["norm_filename"] = ""
             # full-title phrase string used by Atlas Search phrase queries

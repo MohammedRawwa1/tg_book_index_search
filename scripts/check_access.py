@@ -22,9 +22,7 @@ async def main(target):
     # Accept TELETHON_SESSION as an alternate env name for exported session strings
     session = os.getenv("SESSION_STRING") or os.getenv("TELETHON_SESSION")
     if not session:
-        print(
-            "SESSION_STRING (or TELETHON_SESSION) env not set. Set it to your exported session string."
-        )
+        print("SESSION_STRING (or TELETHON_SESSION) env not set. Set it to your exported session string.")
         return 2
     async with Client("check_access", session_string=session) as c:
         try:
@@ -48,11 +46,7 @@ async def main(target):
                     if (
                         str(getattr(chat, "id", "")) == str(target)
                         or getattr(chat, "username", "") == str(target)
-                        or (
-                            getattr(chat, "title", "")
-                            and str(target).lower()
-                            in getattr(chat, "title", "").lower()
-                        )
+                        or (getattr(chat, "title", "") and str(target).lower() in getattr(chat, "title", "").lower())
                     ):
                         found = chat
                         break

@@ -127,9 +127,7 @@ async def _reject_callback_if_not_owner(token: str, cq: dict) -> bool:
         owner = settings.BOT_OWNER or settings.OWNER_ID
         if owner and int(from_id) != int(owner):
             try:
-                await _answer_callback(
-                    token, cq.get("id"), text="Unauthorized", show_alert=True
-                )
+                await _answer_callback(token, cq.get("id"), text="Unauthorized", show_alert=True)
             except Exception:
                 pass
             return True
@@ -256,9 +254,7 @@ async def _initialize_backends():
             tlsCAFile=ca,
         )
     else:
-        client = AsyncIOMotorClient(
-            uri, serverSelectionTimeoutMS=ms, connectTimeoutMS=ms
-        )
+        client = AsyncIOMotorClient(uri, serverSelectionTimeoutMS=ms, connectTimeoutMS=ms)
     try:
         # attempt a lightweight ping to verify connectivity
         await client.admin.command("ping")
@@ -275,9 +271,7 @@ async def _initialize_backends():
                 [("chat_id", 1), ("message_thread_id", 1), ("timestamp", 1)],
                 background=True,
             )
-            logger.info(
-                "Ensured compound index files(chat_id,message_thread_id,timestamp)"
-            )
+            logger.info("Ensured compound index files(chat_id,message_thread_id,timestamp)")
         except Exception:
             logger.exception("Failed to create compound index on files collection")
             # best-effort: do not fail startup if index creation fails
@@ -286,9 +280,7 @@ async def _initialize_backends():
         try:
             from app.services.cache import AsyncSearchCache
 
-            cache_db = getattr(settings, "TELEGRAPH_DB", None) or getattr(
-                settings, "DB_NAME", None
-            )
+            cache_db = getattr(settings, "TELEGRAPH_DB", None) or getattr(settings, "DB_NAME", None)
             app.state.search_cache = AsyncSearchCache(
                 app.state.mongo_client,
                 db_name=cache_db,
@@ -311,9 +303,7 @@ async def _initialize_backends():
 
             if getattr(app.state, "mongo_client", None):
                 try:
-                    app.state.internal_page_store = InternalPageStore(
-                        app.state.mongo_client
-                    )
+                    app.state.internal_page_store = InternalPageStore(app.state.mongo_client)
                 except Exception:
                     app.state.internal_page_store = InMemoryInternalPageStore()
             else:
@@ -321,9 +311,7 @@ async def _initialize_backends():
         except Exception:
             app.state.internal_page_store = None
     except Exception as exc:
-        logger.warning(
-            "MongoDB not reachable at startup, continuing without DB: {}", exc
-        )
+        logger.warning("MongoDB not reachable at startup, continuing without DB: {}", exc)
         try:
             client.close()
         except Exception:
@@ -339,9 +327,10 @@ async def _initialize_backends():
     # stale when the service is renamed or recreated - which registers the webhook
     # to a host that no longer exists and leaves the bot permanently deaf. So
     # Render's value wins, and a disagreement is reported loudly.
+    relay_url = (os.getenv("WEBHOOK_BASE_URL") or "").strip()
     render_url = (os.getenv("RENDER_EXTERNAL_URL") or "").strip()
     pinned_url = (os.getenv("PUBLIC_URL") or "").strip()
-    public_url = render_url or pinned_url or getattr(settings, "PUBLIC_URL", None)
+    public_url = relay_url or render_url or pinned_url or getattr(settings, "PUBLIC_URL", None)
     if render_url and pinned_url:
         render_host = urllib.parse.urlsplit(render_url).hostname
         pinned_host = urllib.parse.urlsplit(pinned_url).hostname
@@ -373,9 +362,7 @@ async def _initialize_backends():
                             # updates queued while the instance slept drain
                             # strictly one round trip at a time, which is what made
                             # the first search after a wake crawl.
-                            "max_connections": int(
-                                os.getenv("WEBHOOK_MAX_CONNECTIONS", "10")
-                            ),
+                            "max_connections": int(os.getenv("WEBHOOK_MAX_CONNECTIONS", "1")),
                         },
                         timeout=10,
                     )
@@ -387,12 +374,8 @@ async def _initialize_backends():
                                 webhook_url,
                                 data.get("description"),
                             )
-                            _log_webhook_delivery_state(
-                                await _telegram_webhook_info(bot_token), bot_token
-                            )
-                            registrations.append(
-                                {"bot": _redact_token(bot_token), "ok": True}
-                            )
+                            _log_webhook_delivery_state(await _telegram_webhook_info(bot_token), bot_token)
+                            registrations.append({"bot": _redact_token(bot_token), "ok": True})
                         else:
                             detail = data.get("description") or "error"
                             if resp.status_code == 401:
@@ -421,13 +404,9 @@ async def _initialize_backends():
                                 " revoked, set BOT_TOKEN to the current token from BotFather - until then no"
                                 " update can be delivered and nothing can wake this service)"
                             )
-                            logger.error(
-                                "Webhook registration rejected for bot: {}", detail
-                            )
+                            logger.error("Webhook registration rejected for bot: {}", detail)
                         else:
-                            logger.warning(
-                                "Webhook registration HTTP {} for bot", resp.status_code
-                            )
+                            logger.warning("Webhook registration HTTP {} for bot", resp.status_code)
                         registrations.append(
                             {
                                 "bot": _redact_token(bot_token),
@@ -461,9 +440,7 @@ async def _initialize_backends():
 
     # --- Start Pyrogram BotManager so API process can also run Telegram clients ---
     if not run_bots:
-        logger.info(
-            "RUN_BOT_IN_API not set/false; skipping BotManager and auto backfill in API process"
-        )
+        logger.info("RUN_BOT_IN_API not set/false; skipping BotManager and auto backfill in API process")
         app.state.bot_manager = None
         app.state.bot_task = None
     else:
@@ -484,9 +461,7 @@ async def _initialize_backends():
                     sync_mongo = None
 
                 try:
-                    session_store = (
-                        SessionStore(sync_mongo) if sync_mongo is not None else None
-                    )
+                    session_store = SessionStore(sync_mongo) if sync_mongo is not None else None
                 except Exception:
                     session_store = None
             except Exception:
@@ -532,9 +507,7 @@ async def _initialize_backends():
                         pass
                     try:
                         if register_search_handlers:
-                            register_search_handlers(
-                                client, getattr(client, "_mongo", None)
-                            )
+                            register_search_handlers(client, getattr(client, "_mongo", None))
                     except Exception:
                         pass
                     try:
@@ -583,11 +556,7 @@ async def _initialize_backends():
         chat_list = []
         if getattr(settings, "BACKFILL_CHAT_IDS", None):
             try:
-                chat_list = [
-                    int(x.strip())
-                    for x in settings.BACKFILL_CHAT_IDS.split(",")
-                    if x.strip()
-                ]
+                chat_list = [int(x.strip()) for x in settings.BACKFILL_CHAT_IDS.split(",") if x.strip()]
             except Exception:
                 chat_list = []
         elif getattr(settings, "TARGET_CHAT_ID", None):
@@ -610,13 +579,9 @@ async def _initialize_backends():
                         {"$match": {"chat_id": chat_id}},
                         {"$sort": {"message_thread_id": 1, "timestamp": 1}},
                     ]
-                    docs = await coll.aggregate(pipeline, allowDiskUse=True).to_list(
-                        length=100000
-                    )
+                    docs = await coll.aggregate(pipeline, allowDiskUse=True).to_list(length=100000)
                 except Exception:
-                    logger.exception(
-                        "Aggregation with allowDiskUse failed; falling back to cursor sort"
-                    )
+                    logger.exception("Aggregation with allowDiskUse failed; falling back to cursor sort")
                     docs = (
                         await coll.find({"chat_id": chat_id})
                         .sort([("message_thread_id", 1), ("timestamp", 1)])
@@ -705,9 +670,7 @@ async def _initialize_backends():
                         pg_client = TGClient("backfill_remote", bot_token=bt)
 
                 if pg_client is None:
-                    logger.warning(
-                        "Auto backfill enabled but no Pyrogram credentials found; skipping auto backfill"
-                    )
+                    logger.warning("Auto backfill enabled but no Pyrogram credentials found; skipping auto backfill")
                     return
 
                 # connect synchronous MongoService for backfill operations
@@ -730,28 +693,20 @@ async def _initialize_backends():
                     return
 
                 # run loop
-                interval = int(
-                    getattr(settings, "BACKFILL_INTERVAL_SECONDS", 21600) or 21600
-                )
+                interval = int(getattr(settings, "BACKFILL_INTERVAL_SECONDS", 21600) or 21600)
                 try:
                     while True:
                         for chat_id in chat_list:
                             try:
-                                logger.info(
-                                    "Auto backfill: processing chat {}", chat_id
-                                )
+                                logger.info("Auto backfill: processing chat {}", chat_id)
                                 await backfill_history(pg_client, mongo_sync, chat_id)
                                 # regenerate markdown index and persist
                                 try:
                                     await _generate_and_persist_md(chat_id)
                                 except Exception:
-                                    logger.exception(
-                                        "Failed to persist book index for {}", chat_id
-                                    )
+                                    logger.exception("Failed to persist book index for {}", chat_id)
                             except Exception:
-                                logger.exception(
-                                    "Auto backfill: error processing chat {}", chat_id
-                                )
+                                logger.exception("Auto backfill: error processing chat {}", chat_id)
                         await asyncio.sleep(interval)
                 finally:
                     try:
@@ -836,9 +791,7 @@ async def root_post(payload: dict = None):
                 break
         if token:
             try:
-                logger.info(
-                    "Forwarding root POST update to webhook handler using configured bot token (background)"
-                )
+                logger.info("Forwarding root POST update to webhook handler using configured bot token (background)")
                 # schedule the webhook handler in background and return immediately
                 try:
                     asyncio.create_task(telegram_webhook(token, payload))
@@ -869,14 +822,10 @@ async def telegram_webhook_with_slash(token: str, update: dict):
 @app.post("/{token}/")
 async def telegram_webhook_token_root(token: str, update: dict):
     # Only handle obvious bot-token-like paths to avoid capturing other routes
-    configured_tokens = [
-        c.get("bot_token") for c in settings.API_CREDENTIALS if c.get("bot_token")
-    ]
+    configured_tokens = [c.get("bot_token") for c in settings.API_CREDENTIALS if c.get("bot_token")]
     # Accept when token contains a colon (typical bot token format) or matches configured token
     if ":" not in token and token not in configured_tokens:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "unknown token"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "unknown token"})
     # Forward to canonical handler
     return await telegram_webhook(token, update)
 
@@ -898,9 +847,7 @@ async def telegram_webhook_fallback(full_path: str, request: Request):
 
     # split segments and inspect each for a bot token-looking value
     segments = [s for s in raw_path.strip("/").split("/") if s]
-    configured_tokens = [
-        c.get("bot_token") for c in settings.API_CREDENTIALS if c.get("bot_token")
-    ]
+    configured_tokens = [c.get("bot_token") for c in settings.API_CREDENTIALS if c.get("bot_token")]
 
     for seg in reversed(segments):
         seg_dec = urllib.parse.unquote(seg)
@@ -919,9 +866,7 @@ async def telegram_webhook_fallback(full_path: str, request: Request):
                     body = {}
             return await telegram_webhook(seg_dec, body)
 
-    return JSONResponse(
-        status_code=404, content={"ok": False, "error": "unknown token"}
-    )
+    return JSONResponse(status_code=404, content={"ok": False, "error": "unknown token"})
 
 
 # Updates whose HTTP response was already sent. asyncio keeps only a weak
@@ -973,9 +918,7 @@ async def telegram_webhook(token: str, update: dict):
     creds = [c for c in settings.API_CREDENTIALS if c.get("bot_token") == token]
     if not creds:
         logger.warning("Received webhook for unknown token")
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "unknown token"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "unknown token"})
     if not update_dedup.mark_seen(update.get("update_id")):
         logger.info("Duplicate delivery of update {} dropped", update.get("update_id"))
         return {"ok": True}
@@ -994,9 +937,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
     creds = [c for c in settings.API_CREDENTIALS if c.get("bot_token") == token]
     if not creds:
         logger.warning("Received webhook for unknown token")
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "unknown token"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "unknown token"})
 
     # callback_query handling: support internal page navigation (IP|<page_id>)
     try:
@@ -1043,9 +984,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 await db.get_collection("files").delete_many({})
                                 await db.get_collection("index_state").delete_many({})
                             except Exception:
-                                logger.exception(
-                                    "API clear_all: delete operation failed using app.state.db"
-                                )
+                                logger.exception("API clear_all: delete operation failed using app.state.db")
                         else:
                             # Fallback: create a temporary AsyncIOMotorClient to perform deletion
                             try:
@@ -1053,9 +992,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 tmp_db = tmp_client[settings.DB_NAME]
                                 try:
                                     await tmp_db.get_collection("files").delete_many({})
-                                    await tmp_db.get_collection(
-                                        "index_state"
-                                    ).delete_many({})
+                                    await tmp_db.get_collection("index_state").delete_many({})
                                 except Exception:
                                     logger.exception(
                                         "API clear_all: delete operation failed using fallback motor client"
@@ -1065,13 +1002,9 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 except Exception:
                                     pass
                             except Exception:
-                                logger.exception(
-                                    "API clear_all: could not create fallback motor client"
-                                )
+                                logger.exception("API clear_all: could not create fallback motor client")
                         # edit original message to show result
-                        edit_url = (
-                            f"https://api.telegram.org/bot{token}/editMessageText"
-                        )
+                        edit_url = f"https://api.telegram.org/bot{token}/editMessageText"
                         payload = {"text": "Documents deleted."}
                         if msg and msg.get("chat"):
                             payload["chat_id"] = msg.get("chat", {}).get("id")
@@ -1082,9 +1015,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 payload["inline_message_id"] = imid
                         try:
                             async with httpx.AsyncClient() as client:
-                                resp = await client.post(
-                                    edit_url, json=payload, timeout=10
-                                )
+                                resp = await client.post(edit_url, json=payload, timeout=10)
                                 try:
                                     logger.info(
                                         "admin C|delete edit response: status={} body={}",
@@ -1113,9 +1044,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 except Exception:
                                     pass
                             except Exception:
-                                logger.exception(
-                                    "API clear_all: drop operation failed using app.state.db"
-                                )
+                                logger.exception("API clear_all: drop operation failed using app.state.db")
                         else:
                             # Fallback: create a temporary AsyncIOMotorClient to perform drop
                             try:
@@ -1131,20 +1060,14 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                     except Exception:
                                         pass
                                 except Exception:
-                                    logger.exception(
-                                        "API clear_all: drop operation failed using fallback motor client"
-                                    )
+                                    logger.exception("API clear_all: drop operation failed using fallback motor client")
                                 try:
                                     tmp_client.close()
                                 except Exception:
                                     pass
                             except Exception:
-                                logger.exception(
-                                    "API clear_all: could not create fallback motor client for drop"
-                                )
-                        edit_url = (
-                            f"https://api.telegram.org/bot{token}/editMessageText"
-                        )
+                                logger.exception("API clear_all: could not create fallback motor client for drop")
+                        edit_url = f"https://api.telegram.org/bot{token}/editMessageText"
                         payload = {"text": "Collections dropped."}
                         if msg and msg.get("chat"):
                             payload["chat_id"] = msg.get("chat", {}).get("id")
@@ -1155,9 +1078,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 payload["inline_message_id"] = imid
                         try:
                             async with httpx.AsyncClient() as client:
-                                resp = await client.post(
-                                    edit_url, json=payload, timeout=10
-                                )
+                                resp = await client.post(edit_url, json=payload, timeout=10)
                                 try:
                                     logger.info(
                                         "admin C|drop edit response: status={} body={}",
@@ -1175,9 +1096,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
 
                     else:
                         # cancel
-                        edit_url = (
-                            f"https://api.telegram.org/bot{token}/editMessageText"
-                        )
+                        edit_url = f"https://api.telegram.org/bot{token}/editMessageText"
                         payload = {"text": "Cancelled."}
                         if msg and msg.get("chat"):
                             payload["chat_id"] = msg.get("chat", {}).get("id")
@@ -1188,9 +1107,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
                                 payload["inline_message_id"] = imid
                         try:
                             async with httpx.AsyncClient() as client:
-                                resp = await client.post(
-                                    edit_url, json=payload, timeout=10
-                                )
+                                resp = await client.post(edit_url, json=payload, timeout=10)
                                 try:
                                     logger.info(
                                         "admin C|cancel edit response: status={} body={}",
@@ -1202,17 +1119,13 @@ async def _telegram_webhook_inner(token: str, update: dict):
                         except Exception:
                             logger.exception("admin C|cancel: editMessageText failed")
                         try:
-                            await _answer_callback(
-                                token, cq.get("id"), text="Cancelled"
-                            )
+                            await _answer_callback(token, cq.get("id"), text="Cancelled")
                         except Exception:
                             pass
                 except Exception as e:
                     logger.exception("API clear failed: {}", e)
                     try:
-                        await _answer_callback(
-                            token, cq.get("id"), text="Error", show_alert=True
-                        )
+                        await _answer_callback(token, cq.get("id"), text="Error", show_alert=True)
                     except Exception:
                         pass
                 return JSONResponse(status_code=200, content={"ok": True})
@@ -1276,12 +1189,8 @@ async def _telegram_webhook_inner(token: str, update: dict):
         else:
             try:
                 total = await db.get_collection("files").estimated_document_count()
-                dups = await db.get_collection("files").count_documents(
-                    {"is_duplicate": True}
-                )
-                await _send_tg(
-                    token, chat_id, f"Total files: {total}\nDuplicates: {dups}"
-                )
+                dups = await db.get_collection("files").count_documents({"is_duplicate": True})
+                await _send_tg(token, chat_id, f"Total files: {total}\nDuplicates: {dups}")
             except Exception as exc:
                 logger.exception("/stats handler failed: {}", exc)
                 await _send_tg(token, chat_id, "Stats: error")
@@ -1332,9 +1241,7 @@ async def _telegram_webhook_inner(token: str, update: dict):
             env["PYTHONPATH"] = project_root + (os.pathsep + prev if prev else "")
 
             async def _spawn_and_log(cmd, env, cwd):
-                proc = await asyncio.create_subprocess_exec(
-                    *cmd, env=env, cwd=cwd, stdout=PIPE, stderr=PIPE
-                )
+                proc = await asyncio.create_subprocess_exec(*cmd, env=env, cwd=cwd, stdout=PIPE, stderr=PIPE)
 
                 # notify owner immediately that the subprocess has started
                 try:
@@ -1444,9 +1351,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
         pass
 
     try:
-        res = await api_search(
-            q=query, page=1, per_page=50, strict=False, allow_broad=False
-        )
+        res = await api_search(q=query, page=1, per_page=50, strict=False, allow_broad=False)
     except Exception as exc:
         logger.exception("background search failed: {}", exc)
         res = None
@@ -1482,22 +1387,16 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                 query,
             )
         if not results:
-            reply_text = t(
-                "results_none_for", query=_escape_markdown(query), text=query
-            )
+            reply_text = t("results_none_for", query=_escape_markdown(query), text=query)
             # Short-circuit: send a simple 'no results' reply immediately
             try:
                 await _send_tg(token, chat_id, reply_text, parse_mode="Markdown")
                 try:
-                    logger.info(
-                        "_process_search_and_send: sent no-results to chat {}", chat_id
-                    )
+                    logger.info("_process_search_and_send: sent no-results to chat {}", chat_id)
                 except Exception:
                     pass
             except Exception:
-                logger.exception(
-                    "_process_search_and_send: failed to send no-results message"
-                )
+                logger.exception("_process_search_and_send: failed to send no-results message")
             return
         else:
             lines = [
@@ -1527,13 +1426,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
     # Prepare a default header early so later branches can reference it
     # without causing UnboundLocalError (some paths assign `header` later).
     try:
-        header = (
-            "*"
-            + t(
-                "results_header", query=_escape_markdown(query), total=total, text=query
-            )
-            + "*"
-        )
+        header = "*" + t("results_header", query=_escape_markdown(query), total=total, text=query) + "*"
     except Exception:
         header = "*" + t("results_header", query=query, total=total, text=query) + "*"
 
@@ -1544,9 +1437,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
     # in other branches below.
 
     try:
-        logger.info(
-            "_process_search_and_send: total={} results_len={}", total, len(results)
-        )
+        logger.info("_process_search_and_send: total={} results_len={}", total, len(results))
         if len(reply_text) <= MAX_MSG:
             # Build a HTML message body where each result is an inline <a> link
             # so users can click links directly in the message text.
@@ -1570,9 +1461,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                 md_lines = []
                 for i, r in enumerate(results, start=1):
                     raw_fname = (r.get("filename") or "-").replace("\n", " ")
-                    display_raw = (
-                        raw_fname if len(raw_fname) <= 80 else raw_fname[:77] + "..."
-                    )
+                    display_raw = raw_fname if len(raw_fname) <= 80 else raw_fname[:77] + "..."
                     url = ""
                     try:
                         chat_id_r = r.get("chat_id")
@@ -1626,18 +1515,12 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                             for r in results:
                                 ref = {}
                                 try:
-                                    ref["chat_id"] = (
-                                        int(r.get("chat_id"))
-                                        if r.get("chat_id") is not None
-                                        else None
-                                    )
+                                    ref["chat_id"] = int(r.get("chat_id")) if r.get("chat_id") is not None else None
                                 except Exception:
                                     ref["chat_id"] = None
                                 try:
                                     ref["message_id"] = (
-                                        int(r.get("message_id"))
-                                        if r.get("message_id") is not None
-                                        else None
+                                        int(r.get("message_id")) if r.get("message_id") is not None else None
                                     )
                                 except Exception:
                                     ref["message_id"] = None
@@ -1656,11 +1539,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                     ref["filename"] = ""
                                     ref["filename_norm"] = ""
                                 try:
-                                    ref["match_score"] = (
-                                        float(r.get("_score"))
-                                        if r.get("_score") is not None
-                                        else None
-                                    )
+                                    ref["match_score"] = float(r.get("_score")) if r.get("_score") is not None else None
                                 except Exception:
                                     ref["match_score"] = None
                                 # heuristic match type: prefer filename-based detection using normalized keys
@@ -1674,9 +1553,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                         ref["match_type"] = "filename_substring"
                                     else:
                                         tt = r.get("title_tokens") or []
-                                        tt_lower = [
-                                            t.lower() for t in tt if isinstance(t, str)
-                                        ]
+                                        tt_lower = [t.lower() for t in tt if isinstance(t, str)]
                                         if any(tok in qnorm for tok in tt_lower):
                                             ref["match_type"] = "title_token"
                                         else:
@@ -1687,9 +1564,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                         except Exception:
                             md_line_refs = []
 
-                        chunks_with_refs = chunk_lines_with_refs(
-                            md_lines, md_line_refs, CHUNK_CHAR_LIMIT
-                        )
+                        chunks_with_refs = chunk_lines_with_refs(md_lines, md_line_refs, CHUNK_CHAR_LIMIT)
                         total_parts = len(chunks_with_refs)
                         total_results = len(md_lines)
                         # Bind a clean header string to the saved page parts
@@ -1701,13 +1576,9 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                 text=query,
                             )
                         except Exception:
-                            page_header = t(
-                                "results_header_plain", query=query, text=query
-                            )
+                            page_header = t("results_header_plain", query=query, text=query)
                         pages = []
-                        for part_index, (chunk, chunk_refs) in enumerate(
-                            chunks_with_refs
-                        ):
+                        for part_index, (chunk, chunk_refs) in enumerate(chunks_with_refs):
                             try:
                                 saved = await store.save_raw_page(
                                     query,
@@ -1747,11 +1618,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                     message_id = rr.get("message_id")
                                     if chat_id_r and message_id:
                                         s = str(chat_id_r)
-                                        base = (
-                                            s[4:]
-                                            if s.startswith("-100")
-                                            else s.lstrip("-")
-                                        )
+                                        base = s[4:] if s.startswith("-100") else s.lstrip("-")
                                         url = f"https://t.me/c/{base}/{message_id}"
                                 except Exception:
                                     url = ""
@@ -1761,9 +1628,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                 except Exception:
                                     key = ""
                                 if url and url not in seen_urls:
-                                    top_links.append(
-                                        {"text": f"{ii}) {display_raw}", "url": url}
-                                    )
+                                    top_links.append({"text": f"{ii}) {display_raw}", "url": url})
                                     seen_urls.add(url)
                         except Exception:
                             top_links = []
@@ -1778,9 +1643,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                             )
                             if store_for_links:
                                 try:
-                                    await store_for_links.set_top_links(
-                                        pages[0], top_links
-                                    )
+                                    await store_for_links.set_top_links(pages[0], top_links)
                                     logger.info(
                                         "api_search: set_top_links succeeded for page {}",
                                         pages[0],
@@ -1791,9 +1654,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                         pages[0],
                                     )
                         except Exception:
-                            logger.exception(
-                                "api_search: error checking store_for_links"
-                            )
+                            logger.exception("api_search: error checking store_for_links")
 
                         # fetch the first page and send it as a single message with
                         # nav + top-links + part buttons. If rendering or sending
@@ -1810,9 +1671,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                         gp = first.get("group_pages") or [first]
                                         md_all_lines = []
                                         for part in gp:
-                                            md_all_lines.extend(
-                                                (part.get("content") or "").splitlines()
-                                            )
+                                            md_all_lines.extend((part.get("content") or "").splitlines())
 
                                         # Build top-links keyboard (two-per-row)
                                         tlinks = first.get("top_links") or []
@@ -1835,19 +1694,13 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
 
                                         # (button removed) do not append 'Open formatted results' button
 
-                                        reply_markup = (
-                                            {"inline_keyboard": kb_rows}
-                                            if kb_rows
-                                            else None
-                                        )
+                                        reply_markup = {"inline_keyboard": kb_rows} if kb_rows else None
 
                                         # Send each saved part as its own Markdown chunked message
                                         try:
                                             total_parts_gp = len(gp)
                                             for pi, part in enumerate(gp, start=1):
-                                                part_lines = (
-                                                    part.get("content") or ""
-                                                ).splitlines()
+                                                part_lines = (part.get("content") or "").splitlines()
                                                 part_header = f"{header} — part {pi}/{total_parts_gp}"
                                                 # attach reply markup only to the first part
                                                 rm = reply_markup if pi == 1 else None
@@ -1860,13 +1713,9 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                                 )
                                             return
                                         except Exception:
-                                            logger.exception(
-                                                "api_search: failed while streaming saved parts per-page"
-                                            )
+                                            logger.exception("api_search: failed while streaming saved parts per-page")
                                     except Exception:
-                                        logger.exception(
-                                            "api_search: failed to render/send saved full pages"
-                                        )
+                                        logger.exception("api_search: failed to render/send saved full pages")
                                         # Best-effort compact fallback so users can open the saved page
                                         try:
                                             fallback_kb = {
@@ -1888,18 +1737,12 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                             )
                                             return
                                         except Exception:
-                                            logger.exception(
-                                                "api_search: fallback button send failed"
-                                            )
+                                            logger.exception("api_search: fallback button send failed")
                             except Exception:
-                                logger.exception(
-                                    "api_search: failed to load first saved page"
-                                )
+                                logger.exception("api_search: failed to load first saved page")
 
                     except Exception:
-                        logger.exception(
-                            "api_search: failed to create/persist internal pages"
-                        )
+                        logger.exception("api_search: failed to create/persist internal pages")
 
                 # Fallback: build the inline Markdown body if we didn't use stored pages
                 body_md = header + "\n\n" + md_to_markdown(body_md_raw)
@@ -1960,11 +1803,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                 strict=False,
                                 allow_broad=False,
                             )
-                            full_results = (
-                                full_res.get("results", [])
-                                if isinstance(full_res, dict)
-                                else []
-                            )
+                            full_results = full_res.get("results", []) if isinstance(full_res, dict) else []
                         except Exception:
                             full_results = results
                     else:
@@ -2021,18 +1860,12 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                             for r in full_results:
                                 ref = {}
                                 try:
-                                    ref["chat_id"] = (
-                                        int(r.get("chat_id"))
-                                        if r.get("chat_id") is not None
-                                        else None
-                                    )
+                                    ref["chat_id"] = int(r.get("chat_id")) if r.get("chat_id") is not None else None
                                 except Exception:
                                     ref["chat_id"] = None
                                 try:
                                     ref["message_id"] = (
-                                        int(r.get("message_id"))
-                                        if r.get("message_id") is not None
-                                        else None
+                                        int(r.get("message_id")) if r.get("message_id") is not None else None
                                     )
                                 except Exception:
                                     ref["message_id"] = None
@@ -2050,11 +1883,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                     ref["filename"] = ""
                                     ref["filename_norm"] = ""
                                 try:
-                                    ref["match_score"] = (
-                                        float(r.get("_score"))
-                                        if r.get("_score") is not None
-                                        else None
-                                    )
+                                    ref["match_score"] = float(r.get("_score")) if r.get("_score") is not None else None
                                 except Exception:
                                     ref["match_score"] = None
                                 try:
@@ -2067,9 +1896,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                         ref["match_type"] = "filename_substring"
                                     else:
                                         tt = r.get("title_tokens") or []
-                                        tt_lower = [
-                                            t.lower() for t in tt if isinstance(t, str)
-                                        ]
+                                        tt_lower = [t.lower() for t in tt if isinstance(t, str)]
                                         if any(tok in qnorm for tok in tt_lower):
                                             ref["match_type"] = "title_token"
                                         else:
@@ -2080,9 +1907,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                         except Exception:
                             md_line_refs = []
 
-                        chunks_with_refs = chunk_lines_with_refs(
-                            md_lines, md_line_refs, CHUNK_CHAR_LIMIT
-                        )
+                        chunks_with_refs = chunk_lines_with_refs(md_lines, md_line_refs, CHUNK_CHAR_LIMIT)
 
                         total_parts = len(chunks_with_refs)
                         total_results = len(md_lines)
@@ -2094,12 +1919,8 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                 text=query,
                             )
                         except Exception:
-                            page_header = t(
-                                "results_header_plain", query=query, text=query
-                            )
-                        for part_index, (chunk, chunk_refs) in enumerate(
-                            chunks_with_refs
-                        ):
+                            page_header = t("results_header_plain", query=query, text=query)
+                        for part_index, (chunk, chunk_refs) in enumerate(chunks_with_refs):
                             try:
                                 try:
                                     logger.debug(
@@ -2149,32 +1970,20 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                         top_links = []
                         try:
                             for ii, rr in enumerate(full_results[:max_inline], start=1):
-                                raw_fname = (rr.get("filename") or "-").replace(
-                                    "\n", " "
-                                )
-                                display_raw = (
-                                    raw_fname
-                                    if len(raw_fname) <= 80
-                                    else raw_fname[:77] + "..."
-                                )
+                                raw_fname = (rr.get("filename") or "-").replace("\n", " ")
+                                display_raw = raw_fname if len(raw_fname) <= 80 else raw_fname[:77] + "..."
                                 url = ""
                                 try:
                                     chat_id_r = rr.get("chat_id")
                                     message_id = rr.get("message_id")
                                     if chat_id_r and message_id:
                                         s = str(chat_id_r)
-                                        base = (
-                                            s[4:]
-                                            if s.startswith("-100")
-                                            else s.lstrip("-")
-                                        )
+                                        base = s[4:] if s.startswith("-100") else s.lstrip("-")
                                         url = f"https://t.me/c/{base}/{message_id}"
                                 except Exception:
                                     url = ""
                                 if url:
-                                    top_links.append(
-                                        {"text": f"{ii}) {display_raw}", "url": url}
-                                    )
+                                    top_links.append({"text": f"{ii}) {display_raw}", "url": url})
                         except Exception:
                             top_links = []
 
@@ -2189,9 +1998,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                             )
                             if store_for_links:
                                 try:
-                                    await store_for_links.set_top_links(
-                                        pages[0], top_links
-                                    )
+                                    await store_for_links.set_top_links(pages[0], top_links)
                                     logger.info(
                                         "api_search: set_top_links succeeded for page {}",
                                         pages[0],
@@ -2202,9 +2009,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                         pages[0],
                                     )
                         except Exception:
-                            logger.exception(
-                                "api_search: error checking store_for_links"
-                            )
+                            logger.exception("api_search: error checking store_for_links")
 
                         # fetch the first page and send it as a single message with
                         # nav + top-links + part buttons. If rendering or sending
@@ -2220,9 +2025,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                     gp = first.get("group_pages") or [first]
                                     md_all_lines = []
                                     for part in gp:
-                                        md_all_lines.extend(
-                                            (part.get("content") or "").splitlines()
-                                        )
+                                        md_all_lines.extend((part.get("content") or "").splitlines())
 
                                     # build top-links keyboard
                                     tlinks = first.get("top_links") or []
@@ -2245,11 +2048,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
 
                                     # (button removed) do not append 'Open formatted results' button
 
-                                    reply_markup = (
-                                        {"inline_keyboard": kb_rows}
-                                        if kb_rows
-                                        else None
-                                    )
+                                    reply_markup = {"inline_keyboard": kb_rows} if kb_rows else None
                                     await _send_markdown_full(
                                         token,
                                         chat_id,
@@ -2259,9 +2058,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                     )
                                     return
                                 except Exception:
-                                    logger.exception(
-                                        "api_search: failed to render/send saved full pages"
-                                    )
+                                    logger.exception("api_search: failed to render/send saved full pages")
                                     # Best-effort compact fallback so users can open the saved page
                                     try:
                                         fallback_kb = {
@@ -2283,31 +2080,21 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                         )
                                         return
                                     except Exception:
-                                        logger.exception(
-                                            "api_search: fallback button send failed"
-                                        )
+                                        logger.exception("api_search: fallback button send failed")
                         except Exception:
-                            logger.exception(
-                                "api_search: failed to load first saved page"
-                            )
+                            logger.exception("api_search: failed to load first saved page")
                     except Exception:
-                        logger.exception(
-                            "api_search: failed while handling saved pages block"
-                        )
+                        logger.exception("api_search: failed while handling saved pages block")
 
                 reply_markup = {"inline_keyboard": rows} if rows else None
 
                 # Send the full Markdown list as chunked HTML messages so links
                 # are preserved and Telegram entity parsing is less error-prone.
                 try:
-                    await _send_markdown_full(
-                        token, chat_id, header, md_lines, reply_markup=reply_markup
-                    )
+                    await _send_markdown_full(token, chat_id, header, md_lines, reply_markup=reply_markup)
                     return
                 except Exception:
-                    logger.exception(
-                        "api_search: _send_markdown_full failed; falling back to multi-part Markdown send"
-                    )
+                    logger.exception("api_search: _send_markdown_full failed; falling back to multi-part Markdown send")
 
                 # Fallback: chunk by lines to avoid splitting anchor tags.
                 parts = []
@@ -2413,9 +2200,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                             gp = first.get("group_pages") or [first]
                             md_all_lines = []
                             for part in gp:
-                                md_all_lines.extend(
-                                    (part.get("content") or "").splitlines()
-                                )
+                                md_all_lines.extend((part.get("content") or "").splitlines())
 
                             # Build top-links keyboard (two-per-row)
                             tlinks = first.get("top_links") or []
@@ -2438,19 +2223,13 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
 
                             # (button removed) do not append 'Open formatted results' button
 
-                            reply_markup = (
-                                {"inline_keyboard": kb_rows} if kb_rows else None
-                            )
+                            reply_markup = {"inline_keyboard": kb_rows} if kb_rows else None
                             # Send each saved part as its own Markdown chunked message
                             try:
                                 total_parts_gp = len(gp)
                                 for pi, part in enumerate(gp, start=1):
-                                    part_lines = (
-                                        part.get("content") or ""
-                                    ).splitlines()
-                                    part_header = (
-                                        f"{header} — part {pi}/{total_parts_gp}"
-                                    )
+                                    part_lines = (part.get("content") or "").splitlines()
+                                    part_header = f"{header} — part {pi}/{total_parts_gp}"
                                     rm = reply_markup if pi == 1 else None
                                     try:
                                         logger.debug(
@@ -2472,13 +2251,9 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                                     )
                                 return
                             except Exception:
-                                logger.exception(
-                                    "api_search: failed while streaming saved parts per-page"
-                                )
+                                logger.exception("api_search: failed while streaming saved parts per-page")
                     except Exception:
-                        logger.exception(
-                            "api_search: failed to render/send saved full pages after saving all parts"
-                        )
+                        logger.exception("api_search: failed to render/send saved full pages after saving all parts")
         except Exception:
             # If page creation fails, continue to multi-message split
             logger.exception("failed to create internal pages")
@@ -2541,25 +2316,17 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                     )
                 except Exception:
                     pass
-                await _send_tg(
-                    token, chat_id, html_text, parse_mode="HTML", reply_markup=rm
-                )
+                await _send_tg(token, chat_id, html_text, parse_mode="HTML", reply_markup=rm)
             except Exception:
                 # If sending fails for any chunk, attempt to send a truncated summary
-                trunc = (
-                    (part[: MAX_MSG - 100] + "\n\n[truncated]")
-                    if len(part) > (MAX_MSG - 100)
-                    else part
-                )
+                trunc = (part[: MAX_MSG - 100] + "\n\n[truncated]") if len(part) > (MAX_MSG - 100) else part
                 try:
                     try:
                         try:
                             from app.utils.helpers import md_to_html
 
                             try:
-                                trunc_html = md_to_html(
-                                    f"{header}\n\n{trunc}", one_per_line=True
-                                )
+                                trunc_html = md_to_html(f"{header}\n\n{trunc}", one_per_line=True)
                             except Exception:
                                 trunc_html = html.escape(f"{header}\n\n{trunc}")
                         except Exception:
@@ -2634,9 +2401,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
 
     # Final simple send fallback
     try:
-        logger.info(
-            "_process_search_and_send: attempting simple send (len={})", len(reply_text)
-        )
+        logger.info("_process_search_and_send: attempting simple send (len={})", len(reply_text))
     except Exception:
         pass
 
@@ -2652,9 +2417,7 @@ async def _process_search_and_send(token: str, chat_id: int, query: str) -> None
                     (resp.text or "")[:400],
                 )
             except Exception:
-                logger.info(
-                    "Telegram sendMessage response: status={}", resp.status_code
-                )
+                logger.info("Telegram sendMessage response: status={}", resp.status_code)
         except Exception as exc:
             logger.exception("Failed to POST to Telegram API (background): {}", exc)
 
@@ -2753,9 +2516,7 @@ async def _send_tg(
                         (resp.text or ""),
                     )
                 except Exception:
-                    logger.info(
-                        "Telegram sendMessage response: status={}", resp.status_code
-                    )
+                    logger.info("Telegram sendMessage response: status={}", resp.status_code)
 
                 # Success
                 if resp.status_code == 200:
@@ -2773,10 +2534,7 @@ async def _send_tg(
                 if (
                     payload.get("parse_mode")
                     and resp.status_code == 400
-                    and (
-                        "can't parse entities" in body_text.lower()
-                        or "parse entities" in body_text.lower()
-                    )
+                    and ("can't parse entities" in body_text.lower() or "parse entities" in body_text.lower())
                 ):
                     try:
                         # Log detailed debug info about the parse error and payload
@@ -2829,9 +2587,7 @@ async def _send_tg(
                                         "parse_mode": "MarkdownV2",
                                     }
                                     if "reply_markup" in payload:
-                                        alt_payload["reply_markup"] = payload.get(
-                                            "reply_markup"
-                                        )
+                                        alt_payload["reply_markup"] = payload.get("reply_markup")
                                     try:
                                         logger.info(
                                             "Telegram parse error: retrying with MarkdownV2 alternative payload preview: {}",
@@ -2839,9 +2595,7 @@ async def _send_tg(
                                         )
                                     except Exception:
                                         pass
-                                    resp3 = await client.post(
-                                        tg_url, json=alt_payload, timeout=10
-                                    )
+                                    resp3 = await client.post(tg_url, json=alt_payload, timeout=10)
                                     try:
                                         logger.debug(
                                             "Telegram MarkdownV2 retry response: status={} body={}",
@@ -2875,9 +2629,7 @@ async def _send_tg(
                             except Exception:
                                 pass
                         except Exception:
-                            plain = unescape_for_plain_text(
-                                payload.get("text", "") or ""
-                            )
+                            plain = unescape_for_plain_text(payload.get("text", "") or "")
 
                         fallback = {"chat_id": payload.get("chat_id"), "text": plain}
                         if "reply_markup" in payload:
@@ -2889,9 +2641,7 @@ async def _send_tg(
                                 json.dumps(fallback, ensure_ascii=False)[:2000],
                             )
                         except Exception:
-                            logger.debug(
-                                "Telegram fallback send payload (unserializable)"
-                            )
+                            logger.debug("Telegram fallback send payload (unserializable)")
 
                         resp2 = await client.post(tg_url, json=fallback, timeout=10)
                         try:
@@ -2949,11 +2699,8 @@ async def _send_tg(
                                                     or os.getenv("RENDER_EXTERNAL_URL")
                                                     or f"http://localhost:{os.getenv('PORT', '8000')}"
                                                 )
-                                                if (
-                                                    api_base
-                                                    and not api_base.lower().startswith(
-                                                        ("http://", "https://")
-                                                    )
+                                                if api_base and not api_base.lower().startswith(
+                                                    ("http://", "https://")
                                                 ):
                                                     api_base = f"https://{api_base}"
                                                 try:
@@ -2969,43 +2716,29 @@ async def _send_tg(
                                                             "127.0.0.1",
                                                         )
                                                     ):
-                                                        api_base = api_base.replace(
-                                                            "http://", "https://", 1
-                                                        )
+                                                        api_base = api_base.replace("http://", "https://", 1)
                                                 except Exception:
                                                     pass
 
-                                                public_url = (
-                                                    api_base.rstrip("/") + f"/p/{pid}"
-                                                )
+                                                public_url = api_base.rstrip("/") + f"/p/{pid}"
 
                                                 # Avoid duplicating a public link when the original
                                                 # payload already included a keyboard with a URL button
                                                 # or already contained an explicit 'View formatted results' text.
                                                 def _payload_has_url_button(pl):
                                                     try:
-                                                        rm = (
-                                                            pl.get("reply_markup") or {}
-                                                        )
+                                                        rm = pl.get("reply_markup") or {}
                                                         kb = rm.get("inline_keyboard")
                                                         if not kb:
                                                             return False
                                                         for row in kb:
                                                             for btn in row:
                                                                 try:
-                                                                    if isinstance(
-                                                                        btn, dict
-                                                                    ):
-                                                                        if btn.get(
-                                                                            "url"
-                                                                        ):
+                                                                    if isinstance(btn, dict):
+                                                                        if btn.get("url"):
                                                                             return True
                                                                     else:
-                                                                        if hasattr(
-                                                                            btn, "url"
-                                                                        ) and getattr(
-                                                                            btn, "url"
-                                                                        ):
+                                                                        if hasattr(btn, "url") and getattr(btn, "url"):
                                                                             return True
                                                                 except Exception:
                                                                     continue
@@ -3016,24 +2749,16 @@ async def _send_tg(
                                                 text_already = False
                                                 try:
                                                     text_already = (
-                                                        "view formatted results"
-                                                        in (
-                                                            payload.get("text") or ""
-                                                        ).lower()
+                                                        "view formatted results" in (payload.get("text") or "").lower()
                                                     )
                                                 except Exception:
                                                     text_already = False
 
-                                                if (
-                                                    not _payload_has_url_button(payload)
-                                                    and not text_already
-                                                ):
+                                                if not _payload_has_url_button(payload) and not text_already:
                                                     try:
                                                         tele_msg = f"View formatted results: {public_url}"
                                                         tele_payload = {
-                                                            "chat_id": payload.get(
-                                                                "chat_id"
-                                                            ),
+                                                            "chat_id": payload.get("chat_id"),
                                                             "text": tele_msg,
                                                         }
                                                         await client.post(
@@ -3046,17 +2771,11 @@ async def _send_tg(
                                                             "_send_tg: failed to send public page link after fallback"
                                                         )
                                             except Exception:
-                                                logger.exception(
-                                                    "_send_tg: failed to construct public page link"
-                                                )
+                                                logger.exception("_send_tg: failed to construct public page link")
                                     except Exception:
-                                        logger.exception(
-                                            "_send_tg: failed to save telegraph fallback page"
-                                        )
+                                        logger.exception("_send_tg: failed to save telegraph fallback page")
                             except Exception:
-                                logger.exception(
-                                    "_send_tg: unexpected error while creating telegraph fallback"
-                                )
+                                logger.exception("_send_tg: unexpected error while creating telegraph fallback")
                             return
                     except Exception:
                         logger.exception("Telegram fallback send failed")
@@ -3084,16 +2803,12 @@ async def _send_tg(
             except Exception as exc:
                 logger.warning("Telegram send attempt {} failed: {}", attempt, exc)
                 if attempt == retries:
-                    logger.exception(
-                        "Failed to POST to Telegram API after retries: {}", exc
-                    )
+                    logger.exception("Failed to POST to Telegram API after retries: {}", exc)
                 else:
                     await asyncio.sleep(backoff * attempt)
 
 
-async def _answer_callback(
-    token: str, callback_id: str, text: str | None = None, show_alert: bool = False
-) -> None:
+async def _answer_callback(token: str, callback_id: str, text: str | None = None, show_alert: bool = False) -> None:
     """Utility to answer a callback_query to remove the loading state."""
     if not callback_id:
         return
@@ -3207,9 +2922,7 @@ async def _send_markdown_full(
                             or f"http://localhost:{os.getenv('PORT', '8000')}"
                         )
                         # Ensure a scheme is present
-                        if api_base and not api_base.lower().startswith(
-                            ("http://", "https://")
-                        ):
+                        if api_base and not api_base.lower().startswith(("http://", "https://")):
                             api_base = f"https://{api_base}"
 
                         # Promote http->https for public hosts (avoid changing localhost)
@@ -3265,33 +2978,19 @@ async def _send_markdown_full(
                                 else:
                                     try:
                                         if hasattr(orig_rm, "inline_keyboard"):
-                                            norm = {
-                                                "inline_keyboard": getattr(
-                                                    orig_rm, "inline_keyboard"
-                                                )
-                                            }
+                                            norm = {"inline_keyboard": getattr(orig_rm, "inline_keyboard")}
                                         elif hasattr(orig_rm, "rows"):
-                                            norm = {
-                                                "inline_keyboard": getattr(
-                                                    orig_rm, "rows"
-                                                )
-                                            }
+                                            norm = {"inline_keyboard": getattr(orig_rm, "rows")}
                                         elif hasattr(orig_rm, "to_dict"):
                                             d = orig_rm.to_dict()
                                             if "inline_keyboard" in d:
                                                 norm = d
                                             elif "rows" in d:
-                                                norm = {
-                                                    "inline_keyboard": d.get("rows")
-                                                }
+                                                norm = {"inline_keyboard": d.get("rows")}
                                     except Exception:
                                         norm = None
 
-                                if (
-                                    norm
-                                    and isinstance(norm, dict)
-                                    and norm.get("inline_keyboard")
-                                ):
+                                if norm and isinstance(norm, dict) and norm.get("inline_keyboard"):
                                     try:
                                         kb = list(norm.get("inline_keyboard"))
                                     except Exception:
@@ -3303,26 +3002,16 @@ async def _send_markdown_full(
                                             for b in row:
                                                 try:
                                                     if isinstance(b, dict):
-                                                        if btn.get("url") and b.get(
-                                                            "url"
-                                                        ) == btn.get("url"):
+                                                        if btn.get("url") and b.get("url") == btn.get("url"):
                                                             exists = True
-                                                        if btn.get(
-                                                            "callback_data"
-                                                        ) and b.get(
+                                                        if btn.get("callback_data") and b.get(
                                                             "callback_data"
                                                         ) == btn.get("callback_data"):
                                                             exists = True
                                                     else:
-                                                        if hasattr(
-                                                            b, "url"
-                                                        ) and getattr(
-                                                            b, "url"
-                                                        ) == btn.get("url"):
+                                                        if hasattr(b, "url") and getattr(b, "url") == btn.get("url"):
                                                             exists = True
-                                                        if hasattr(
-                                                            b, "callback_data"
-                                                        ) and getattr(
+                                                        if hasattr(b, "callback_data") and getattr(
                                                             b, "callback_data"
                                                         ) == btn.get("callback_data"):
                                                             exists = True
@@ -3358,8 +3047,7 @@ async def _send_markdown_full(
                             # (unescape the whole line so non-link lines also
                             # lose their Telegram-Markdown backslash escapes)
                             clickable_lines = [
-                                unescape_for_plain_text(md_links_to_clickable(ln))
-                                for ln in full_md.splitlines()
+                                unescape_for_plain_text(md_links_to_clickable(ln)) for ln in full_md.splitlines()
                             ]
                         except Exception:
                             clickable_lines = full_md.splitlines()
@@ -3367,9 +3055,7 @@ async def _send_markdown_full(
                         # Chunk these lines to avoid overly large messages
                         if _chunker:
                             try:
-                                clickable_chunks = _chunker(
-                                    clickable_lines, CHUNK_CHAR_LIMIT
-                                )
+                                clickable_chunks = _chunker(clickable_lines, CHUNK_CHAR_LIMIT)
                             except Exception:
                                 clickable_chunks = ["\n".join(clickable_lines)]
                         else:
@@ -3402,13 +3088,10 @@ async def _send_markdown_full(
                                 # bare em-dash as a signal because headers
                                 # themselves contain an em-dash (e.g. "Search: ... — part 1/3").
                                 if not (
-                                    re.search(r"https?://", first_chunk)
-                                    or re.search(r"—\s*https?://", first_chunk)
+                                    re.search(r"https?://", first_chunk) or re.search(r"—\s*https?://", first_chunk)
                                 ):
                                     # merge first two chunks
-                                    clickable_chunks[0] = (
-                                        first_chunk + "\n\n" + clickable_chunks[1]
-                                    )
+                                    clickable_chunks[0] = first_chunk + "\n\n" + clickable_chunks[1]
                                     del clickable_chunks[1]
                         except Exception:
                             pass
@@ -3441,9 +3124,7 @@ async def _send_markdown_full(
                                                 r"(.+?)\s+[—–-]\s+(https?://\S+)",
                                                 flags=_re2.U,
                                             )
-                                            anchors_md = md_pattern.sub(
-                                                r"[\1](\2)", ctext
-                                            )
+                                            anchors_md = md_pattern.sub(r"[\1](\2)", ctext)
                                         except Exception:
                                             anchors_md = ctext
 
@@ -3486,20 +3167,14 @@ async def _send_markdown_full(
                                         len(clickable_chunks),
                                     )
                         except Exception:
-                            logger.exception(
-                                "_send_markdown_full: failed to build/send clickable plaintext fallback"
-                            )
+                            logger.exception("_send_markdown_full: failed to build/send clickable plaintext fallback")
 
                         # (intentional) do not send an explicit textual public URL here
                     except Exception:
-                        logger.exception(
-                            "_send_markdown_full: failed to send public page link"
-                        )
+                        logger.exception("_send_markdown_full: failed to send public page link")
                     return
             except Exception:
-                logger.exception(
-                    "_send_markdown_full: failed to save forced public page"
-                )
+                logger.exception("_send_markdown_full: failed to save forced public page")
     except Exception:
         # Don't allow forced-public failures to stop normal chunk sending
         logger.exception("_send_markdown_full: unexpected error in forced-public block")
@@ -3557,9 +3232,7 @@ async def _send_markdown_full(
             else:
                 await _send_tg(token, chat_id, text_html, parse_mode="HTML")
         except Exception:
-            logger.exception(
-                "_send_markdown_full: failed to send chunk {}/{}", idx + 1, len(chunks)
-            )
+            logger.exception("_send_markdown_full: failed to send chunk {}/{}", idx + 1, len(chunks))
             # continue to next chunk
     return
 
@@ -3601,18 +3274,14 @@ def _redact_webhook_path(url: str) -> str:
     segments = [s for s in urllib.parse.urlsplit(url or "").path.split("/") if s]
     if not segments:
         return "/"
-    return "/" + "/".join(
-        "***" if (":" in s or any(ch.isdigit() for ch in s)) else s for s in segments
-    )
+    return "/" + "/".join("***" if (":" in s or any(ch.isdigit() for ch in s)) else s for s in segments)
 
 
 async def _telegram_webhook_info(token: str) -> dict:
     """Telegram's own view of the bot: where it delivers and what last failed."""
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            resp = await client.get(
-                f"https://api.telegram.org/bot{token}/getWebhookInfo"
-            )
+            resp = await client.get(f"https://api.telegram.org/bot{token}/getWebhookInfo")
         data = resp.json()
     except Exception as exc:
         return {"error": f"{type(exc).__name__}: {exc}"}
@@ -3670,16 +3339,10 @@ async def status(request: Request):
     """
     expected = os.getenv("STATUS_TOKEN")
     if not expected:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "status disabled"}
-        )
-    provided = request.headers.get("X-STATUS-TOKEN") or request.query_params.get(
-        "token"
-    )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "status disabled"})
+    provided = request.headers.get("X-STATUS-TOKEN") or request.query_params.get("token")
     if provided != expected:
-        return JSONResponse(
-            status_code=403, content={"ok": False, "error": "unauthorized"}
-        )
+        return JSONResponse(status_code=403, content={"ok": False, "error": "unauthorized"})
 
     webhooks = []
     for cred in settings.API_CREDENTIALS or []:
@@ -3710,15 +3373,11 @@ async def diag_mongo_tls(request: Request, host: str | None = None):
     """
     diag_secret = getattr(settings, "DIAG_SECRET", None)
     if not diag_secret:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "diagnostics disabled"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "diagnostics disabled"})
 
     token = request.headers.get("X-DIAG-TOKEN") or request.query_params.get("token")
     if not token or token != diag_secret:
-        return JSONResponse(
-            status_code=403, content={"ok": False, "error": "unauthorized"}
-        )
+        return JSONResponse(status_code=403, content={"ok": False, "error": "unauthorized"})
 
     uri = settings.MONGO_URI or ""
     # derive a reasonable host to probe from the URI
@@ -3764,25 +3423,19 @@ async def diag_mongo_tls(request: Request, host: str | None = None):
 
 
 @app.get("/_diag/internal_page_store")
-async def diag_internal_page_store(
-    request: Request, create: bool | None = Query(False), token: str | None = None
-):
+async def diag_internal_page_store(request: Request, create: bool | None = Query(False), token: str | None = None):
     """Diagnostic: report internal page store status and optionally create a test page.
 
     Protected by `DIAG_SECRET` (use `X-DIAG-TOKEN` header or `token` query param).
     """
     diag_secret = getattr(settings, "DIAG_SECRET", None)
     if not diag_secret:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "diagnostics disabled"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "diagnostics disabled"})
 
     header_token = request.headers.get("X-DIAG-TOKEN")
     provided = header_token or token
     if not provided or provided != diag_secret:
-        return JSONResponse(
-            status_code=403, content={"ok": False, "error": "unauthorized"}
-        )
+        return JSONResponse(status_code=403, content={"ok": False, "error": "unauthorized"})
 
     # Ensure a store exists (creates in-memory fallback if needed)
     store = _ensure_internal_page_store()
@@ -3909,10 +3562,7 @@ async def public_page(request: Request, page_id: str):
 
             try:
                 # If at least one per-line ref looks usable, render anchors from them
-                has_refs = any(
-                    (r and r.get("chat_id") and r.get("message_id"))
-                    for r in md_line_refs
-                )
+                has_refs = any((r and r.get("chat_id") and r.get("message_id")) for r in md_line_refs)
             except Exception:
                 has_refs = False
 
@@ -3960,9 +3610,7 @@ async def public_page(request: Request, page_id: str):
             if db is not None:
                 try:
                     coll = db.get_collection("files")
-                    book_exts = (
-                        "pdf|epub|mobi|azw3|azw|azw4|djvu|txt|docx|doc|odt|fb2|rtf|pdb"
-                    )
+                    book_exts = "pdf|epub|mobi|azw3|azw|azw4|djvu|txt|docx|doc|odt|fb2|rtf|pdb"
                     # Match the last filename-like token ending with a known book/document extension.
                     # - Use greedy matching so we capture the final extension on the line.
                     # - Allow and ignore common trailing punctuation (])}).,;:"')
@@ -4047,20 +3695,11 @@ async def public_page(request: Request, page_id: str):
                                         "$options": "i",
                                     }
                                 }
-                                res = (
-                                    await coll.find(q, proj)
-                                    .sort(sort_order)
-                                    .to_list(length=10)
-                                )
+                                res = await coll.find(q, proj).sort(sort_order).to_list(length=10)
                                 # if any exact normalized match, return immediately
                                 for cand in res:
                                     try:
-                                        if (
-                                            normalize_filename_key(
-                                                cand.get("filename") or ""
-                                            )
-                                            == fname_norm_input
-                                        ):
+                                        if normalize_filename_key(cand.get("filename") or "") == fname_norm_input:
                                             return cand
                                     except Exception:
                                         pass
@@ -4081,19 +3720,10 @@ async def public_page(request: Request, page_id: str):
                                             "$options": "i",
                                         }
                                     }
-                                    res = (
-                                        await coll.find(q, proj)
-                                        .sort(sort_order)
-                                        .to_list(length=10)
-                                    )
+                                    res = await coll.find(q, proj).sort(sort_order).to_list(length=10)
                                     for cand in res:
                                         try:
-                                            if (
-                                                normalize_filename_key(
-                                                    cand.get("filename") or ""
-                                                )
-                                                == fname_norm_input
-                                            ):
+                                            if normalize_filename_key(cand.get("filename") or "") == fname_norm_input:
                                                 return cand
                                         except Exception:
                                             pass
@@ -4110,19 +3740,10 @@ async def public_page(request: Request, page_id: str):
                                         "$options": "i",
                                     }
                                 }
-                                res = (
-                                    await coll.find(q, proj)
-                                    .sort(sort_order)
-                                    .to_list(length=10)
-                                )
+                                res = await coll.find(q, proj).sort(sort_order).to_list(length=10)
                                 for cand in res:
                                     try:
-                                        if (
-                                            normalize_filename_key(
-                                                cand.get("filename") or ""
-                                            )
-                                            == fname_norm_input
-                                        ):
+                                        if normalize_filename_key(cand.get("filename") or "") == fname_norm_input:
                                             return cand
                                     except Exception:
                                         pass
@@ -4136,29 +3757,17 @@ async def public_page(request: Request, page_id: str):
                                 tokens_norm = [t for t in norm.split() if t]
                                 if tokens_norm:
                                     tokens_use = tokens_norm[:6]
-                                    fuzzy_pattern = (
-                                        ".*".join([re.escape(t) for t in tokens_use])
-                                        + r".*$"
-                                    )
+                                    fuzzy_pattern = ".*".join([re.escape(t) for t in tokens_use]) + r".*$"
                                     q = {
                                         "filename": {
                                             "$regex": fuzzy_pattern,
                                             "$options": "i",
                                         }
                                     }
-                                    res = (
-                                        await coll.find(q, proj)
-                                        .sort(sort_order)
-                                        .to_list(length=50)
-                                    )
+                                    res = await coll.find(q, proj).sort(sort_order).to_list(length=50)
                                     for cand in res:
                                         try:
-                                            if (
-                                                normalize_filename_key(
-                                                    cand.get("filename") or ""
-                                                )
-                                                == fname_norm_input
-                                            ):
+                                            if normalize_filename_key(cand.get("filename") or "") == fname_norm_input:
                                                 return cand
                                         except Exception:
                                             pass
@@ -4168,11 +3777,7 @@ async def public_page(request: Request, page_id: str):
 
                             # 5) try by longer token fragments
                             try:
-                                long_tokens = [
-                                    t
-                                    for t in normalize_text(filename).split()
-                                    if len(t) >= 4
-                                ]
+                                long_tokens = [t for t in normalize_text(filename).split() if len(t) >= 4]
                                 for tok in long_tokens[:3]:
                                     try:
                                         q = {
@@ -4181,17 +3786,11 @@ async def public_page(request: Request, page_id: str):
                                                 "$options": "i",
                                             }
                                         }
-                                        res = (
-                                            await coll.find(q, proj)
-                                            .sort(sort_order)
-                                            .to_list(length=10)
-                                        )
+                                        res = await coll.find(q, proj).sort(sort_order).to_list(length=10)
                                         for cand in res:
                                             try:
                                                 if (
-                                                    normalize_filename_key(
-                                                        cand.get("filename") or ""
-                                                    )
+                                                    normalize_filename_key(cand.get("filename") or "")
                                                     == fname_norm_input
                                                 ):
                                                     return cand
@@ -4209,11 +3808,7 @@ async def public_page(request: Request, page_id: str):
 
                             # If filename seems like a video, prefer the most recent candidate
                             try:
-                                file_ext = (
-                                    (filename.rsplit(".", 1)[1] or "").lower()
-                                    if "." in filename
-                                    else ""
-                                )
+                                file_ext = (filename.rsplit(".", 1)[1] or "").lower() if "." in filename else ""
                             except Exception:
                                 file_ext = ""
                             book_exts_set = {
@@ -4242,47 +3837,35 @@ async def public_page(request: Request, page_id: str):
                             try:
                                 # precompute input trigrams/tokens
                                 try:
-                                    fname_tris = make_trigrams(
-                                        (filename or "")[:200], TRIGRAM_MAX
-                                    )
+                                    fname_tris = make_trigrams((filename or "")[:200], TRIGRAM_MAX)
                                 except Exception:
                                     fname_tris = []
-                                in_tokens = set(
-                                    t for t in fname_norm_input.split() if t
-                                )
+                                in_tokens = set(t for t in fname_norm_input.split() if t)
                                 for cand in candidates:
                                     try:
                                         score = 0.0
                                         cand_fname = cand.get("filename") or ""
                                         cand_norm = normalize_filename_key(cand_fname)
                                         # normalized equality
-                                        if (
-                                            cand_norm
-                                            and fname_norm_input
-                                            and cand_norm == fname_norm_input
-                                        ):
+                                        if cand_norm and fname_norm_input and cand_norm == fname_norm_input:
                                             score += 3.0
                                         # suffix match
                                         try:
                                             if (
                                                 cand_fname
                                                 and filename
-                                                and cand_fname.lower().endswith(
-                                                    filename.lower()
-                                                )
+                                                and cand_fname.lower().endswith(filename.lower())
                                             ):
                                                 score += 1.5
                                         except Exception:
                                             pass
                                         # token overlap
                                         try:
-                                            cand_tokens = set(
-                                                t for t in cand_norm.split() if t
-                                            )
+                                            cand_tokens = set(t for t in cand_norm.split() if t)
                                             if in_tokens and cand_tokens:
-                                                overlap = len(
-                                                    in_tokens & cand_tokens
-                                                ) / float(len(in_tokens | cand_tokens))
+                                                overlap = len(in_tokens & cand_tokens) / float(
+                                                    len(in_tokens | cand_tokens)
+                                                )
                                                 score += overlap * 1.5
                                         except Exception:
                                             pass
@@ -4307,13 +3890,9 @@ async def public_page(request: Request, page_id: str):
                                             elif isinstance(ts, datetime):
                                                 ts_dt = ts
                                             if ts_dt:
-                                                age_seconds = (
-                                                    datetime.utcnow() - ts_dt
-                                                ).total_seconds()
+                                                age_seconds = (datetime.utcnow() - ts_dt).total_seconds()
                                                 window = 30 * 24 * 3600
-                                                recency = max(
-                                                    0.0, (window - age_seconds) / window
-                                                )
+                                                recency = max(0.0, (window - age_seconds) / window)
                                                 score += recency * 0.5
                                         except Exception:
                                             pass
@@ -4344,9 +3923,7 @@ async def public_page(request: Request, page_id: str):
                                 continue
                             ln_un = unescape_for_plain_text(ln or "")
                             # Remove common list prefixes like '1) ', '1. ', '- ', '* ', '• '
-                            ln_clean = re.sub(
-                                r"^\s*(?:\d+[\)\.]\s*|[-\*\u2022]\s*)", "", ln_un
-                            )
+                            ln_clean = re.sub(r"^\s*(?:\d+[\)\.]\s*|[-\*\u2022]\s*)", "", ln_un)
                             m = pattern.search(ln_clean)
                             if m:
                                 filename = m.group(1).strip()
@@ -4422,9 +3999,7 @@ async def public_page(request: Request, page_id: str):
             try:
                 text = html.escape((tl.get("text") or "")[:80])
                 url = html.escape(tl.get("url") or "")
-                parts.append(
-                    f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>'
-                )
+                parts.append(f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>')
             except Exception:
                 continue
         if parts:
@@ -4460,32 +4035,22 @@ async def admin_get_page(request: Request, page_id: str, token: str | None = Non
     """
     diag_secret = getattr(settings, "DIAG_SECRET", None)
     if not diag_secret:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "admin endpoints disabled"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "admin endpoints disabled"})
 
     header_token = request.headers.get("X-DIAG-TOKEN")
     provided = header_token or token
     if not provided or provided != diag_secret:
-        return JSONResponse(
-            status_code=403, content={"ok": False, "error": "unauthorized"}
-        )
+        return JSONResponse(status_code=403, content={"ok": False, "error": "unauthorized"})
 
     db = getattr(app.state, "db", None)
     if db is None:
-        return JSONResponse(
-            status_code=503, content={"ok": False, "error": "DB unavailable"}
-        )
+        return JSONResponse(status_code=503, content={"ok": False, "error": "DB unavailable"})
 
     try:
-        coll = db.client[getattr(settings, "TELEGRAPH_DB", "book_db")].get_collection(
-            "telegraph_pages"
-        )
+        coll = db.client[getattr(settings, "TELEGRAPH_DB", "book_db")].get_collection("telegraph_pages")
         doc = await coll.find_one({"_id": __import__("bson").ObjectId(page_id)})
         if not doc:
-            return JSONResponse(
-                status_code=404, content={"ok": False, "error": "not found"}
-            )
+            return JSONResponse(status_code=404, content={"ok": False, "error": "not found"})
 
         # normalize datetime if present
         try:
@@ -4518,16 +4083,12 @@ async def admin_cache_invalidate(request: Request, token: str | None = None):
     """
     diag_secret = getattr(settings, "DIAG_SECRET", None)
     if not diag_secret:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "admin endpoints disabled"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "admin endpoints disabled"})
 
     header_token = request.headers.get("X-DIAG-TOKEN")
     provided = header_token or token
     if not provided or provided != diag_secret:
-        return JSONResponse(
-            status_code=403, content={"ok": False, "error": "unauthorized"}
-        )
+        return JSONResponse(status_code=403, content={"ok": False, "error": "unauthorized"})
 
     try:
         body = await request.json()
@@ -4536,9 +4097,7 @@ async def admin_cache_invalidate(request: Request, token: str | None = None):
 
     cache = getattr(app.state, "search_cache", None)
     if cache is None:
-        return JSONResponse(
-            status_code=503, content={"ok": False, "error": "cache unavailable"}
-        )
+        return JSONResponse(status_code=503, content={"ok": False, "error": "cache unavailable"})
 
     try:
         if body.get("all"):
@@ -4553,9 +4112,7 @@ async def admin_cache_invalidate(request: Request, token: str | None = None):
                 status_code=200,
                 content={"ok": True, "invalidated_query": body.get("query")},
             )
-        return JSONResponse(
-            status_code=400, content={"ok": False, "error": "missing parameters"}
-        )
+        return JSONResponse(status_code=400, content={"ok": False, "error": "missing parameters"})
     except Exception as exc:
         logger.exception("cache invalidate failed: {}", exc)
         return JSONResponse(status_code=500, content={"ok": False, "error": str(exc)})
@@ -4565,21 +4122,15 @@ async def admin_cache_invalidate(request: Request, token: str | None = None):
 async def admin_cache_stats(request: Request, token: str | None = None):
     diag_secret = getattr(settings, "DIAG_SECRET", None)
     if not diag_secret:
-        return JSONResponse(
-            status_code=404, content={"ok": False, "error": "admin endpoints disabled"}
-        )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "admin endpoints disabled"})
     header_token = request.headers.get("X-DIAG-TOKEN")
     provided = header_token or token
     if not provided or provided != diag_secret:
-        return JSONResponse(
-            status_code=403, content={"ok": False, "error": "unauthorized"}
-        )
+        return JSONResponse(status_code=403, content={"ok": False, "error": "unauthorized"})
 
     cache = getattr(app.state, "search_cache", None)
     if cache is None:
-        return JSONResponse(
-            status_code=503, content={"ok": False, "error": "cache unavailable"}
-        )
+        return JSONResponse(status_code=503, content={"ok": False, "error": "cache unavailable"})
 
     try:
         stats = await cache.stats()
@@ -4655,9 +4206,7 @@ async def api_search(
     cache_key = None
     if cache:
         try:
-            cache_key = cache.make_key(
-                q, page, per_page, strict, thread_id, allow_broad
-            )
+            cache_key = cache.make_key(q, page, per_page, strict, thread_id, allow_broad)
             cached = await cache.get(cache_key)
             if cached and isinstance(cached, dict):
                 return cached
@@ -4666,9 +4215,7 @@ async def api_search(
 
     db = getattr(app.state, "db", None)
     if db is None:
-        logger.warning(
-            "api_search: MongoDB unavailable, returning empty results for query={}", q
-        )
+        logger.warning("api_search: MongoDB unavailable, returning empty results for query={}", q)
         return {"results": [], "total": 0}
 
     try:
@@ -4931,9 +4478,7 @@ async def api_search(
             used_stage = None
             for _idx, _stage in enumerate(stages):
                 try:
-                    docs = await coll.aggregate(_atlas_pipeline(_stage)).to_list(
-                        length=atlas_window
-                    )
+                    docs = await coll.aggregate(_atlas_pipeline(_stage)).to_list(length=atlas_window)
                     used_stage = _stage
                     break
                 except Exception as _exc:
@@ -4948,9 +4493,7 @@ async def api_search(
                             _exc,
                         )
                         continue
-                    logger.exception(
-                        "api_search: atlas aggregation failed, falling back to legacy search"
-                    )
+                    logger.exception("api_search: atlas aggregation failed, falling back to legacy search")
                     break
 
             # count total matches (separate, may be expensive)
@@ -4960,9 +4503,7 @@ async def api_search(
                     if thread_id is not None:
                         try:
                             tid = int(thread_id)
-                            count_pipeline.append(
-                                {"$match": {"message_thread_id": tid}}
-                            )
+                            count_pipeline.append({"$match": {"message_thread_id": tid}})
                         except Exception:
                             pass
                     count_pipeline.append({"$count": "total"})
@@ -4971,9 +4512,7 @@ async def api_search(
                 except Exception:
                     total = len(docs)
         except Exception:
-            logger.exception(
-                "api_search: atlas aggregation failed, falling back to legacy search"
-            )
+            logger.exception("api_search: atlas aggregation failed, falling back to legacy search")
             docs = []
 
     if not docs:
@@ -4987,22 +4526,16 @@ async def api_search(
             if thread_id is not None:
                 try:
                     tid = int(thread_id)
-                    candidate_filter = {
-                        "$and": [candidate_filter, {"message_thread_id": tid}]
-                    }
+                    candidate_filter = {"$and": [candidate_filter, {"message_thread_id": tid}]}
                 except Exception:
                     pass
-            docs = await coll.find(candidate_filter, projection).to_list(
-                length=scan_limit
-            )
+            docs = await coll.find(candidate_filter, projection).to_list(length=scan_limit)
 
             def _merge_extra(extra_docs):
                 seen = set()
                 for d in docs:
                     try:
-                        seen.add(
-                            (int(d.get("chat_id") or 0), int(d.get("message_id") or 0))
-                        )
+                        seen.add((int(d.get("chat_id") or 0), int(d.get("message_id") or 0)))
                     except Exception:
                         seen.add((0, 0))
                 for d in extra_docs or []:
@@ -5032,9 +4565,7 @@ async def api_search(
                             }
                         }
                     )
-                    or_clauses.append(
-                        {"filename": {"$regex": pattern, "$options": "i"}}
-                    )
+                    or_clauses.append({"filename": {"$regex": pattern, "$options": "i"}})
                 p_filter = {"$or": or_clauses}
                 if thread_id is not None:
                     try:
@@ -5042,9 +4573,7 @@ async def api_search(
                         p_filter = {"$and": [p_filter, {"message_thread_id": tid}]}
                     except Exception:
                         pass
-                _merge_extra(
-                    await coll.find(p_filter, projection).to_list(length=scan_limit)
-                )
+                _merge_extra(await coll.find(p_filter, projection).to_list(length=scan_limit))
 
             # broaden: word-family prefixes ("read" -> "reading"/"reader").
             # Always run: the "scarce results" gate meant a library with
@@ -5053,11 +4582,7 @@ async def api_search(
             # title_tokens and compound names like "my_reading_list".
             if not strict:
                 pre_clauses = [
-                    {
-                        "title_tokens": {
-                            "$elemMatch": {"$regex": pattern, "$options": "i"}
-                        }
-                    }
+                    {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
                     for pattern in prefix_patterns(tokens)
                 ] + [
                     {"filename": {"$regex": pattern, "$options": "i"}}
@@ -5070,9 +4595,7 @@ async def api_search(
                         pre_filter = {"$and": [pre_filter, {"message_thread_id": tid}]}
                     except Exception:
                         pass
-                _merge_extra(
-                    await coll.find(pre_filter, projection).to_list(length=scan_limit)
-                )
+                _merge_extra(await coll.find(pre_filter, projection).to_list(length=scan_limit))
 
             # broaden: 1-edit trigram tolerance when still scarce
             if not strict and len(docs) < MIN_RESULTS and q_tris:
@@ -5083,9 +4606,7 @@ async def api_search(
                         t_filter = {"$and": [t_filter, {"message_thread_id": tid}]}
                     except Exception:
                         pass
-                _merge_extra(
-                    await coll.find(t_filter, projection).to_list(length=scan_limit)
-                )
+                _merge_extra(await coll.find(t_filter, projection).to_list(length=scan_limit))
         except Exception as exc:
             logger.exception("api_search: DB candidate query failed: {}", exc)
             docs = []
@@ -5105,9 +4626,7 @@ async def api_search(
                         }
                     }
                 )
-                or_clauses.append(
-                    {"filename": {"$regex": re.escape(t), "$options": "i"}}
-                )
+                or_clauses.append({"filename": {"$regex": re.escape(t), "$options": "i"}})
             docs = await coll.find({"$or": or_clauses}, projection).to_list(length=500)
         except Exception as exc:
             logger.exception("api_search: broad fallback DB query failed: {}", exc)
@@ -5132,9 +4651,7 @@ async def api_search(
             continue
     # strict mode never broadens below "all" (same as the bot handler path)
     min_tier = "all" if strict else resolve_min_tier(classified, start_tier=start_tier)
-    results = [
-        d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier)
-    ]
+    results = [d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier)]
 
     results.sort(
         key=lambda r: (
@@ -5167,18 +4684,14 @@ async def api_search(
 
         def _is_video_doc(d: dict) -> bool:
             try:
-                mime = (
-                    d.get("codec") or d.get("mime") or d.get("content_type") or ""
-                ).lower()
+                mime = (d.get("codec") or d.get("mime") or d.get("content_type") or "").lower()
                 if mime and mime.startswith("video/"):
                     return True
             except Exception:
                 pass
             try:
                 fname = (d.get("filename") or d.get("file_name") or "").lower()
-                if fname.endswith(
-                    (".mp4", ".mkv", ".webm", ".mov", ".avi", ".flv", ".mpeg", ".mpg")
-                ):
+                if fname.endswith((".mp4", ".mkv", ".webm", ".mov", ".avi", ".flv", ".mpeg", ".mpg")):
                     return True
             except Exception:
                 pass
@@ -5210,12 +4723,7 @@ async def api_search(
             mime = (doc.get("mime") or doc.get("content_type") or "").lower()
             fname = (doc.get("filename") or doc.get("file_name") or "").lower()
             # Accept based on MIME when available for common document types
-            if mime and (
-                "application/pdf" in mime
-                or "epub" in mime
-                or "ebook" in mime
-                or "text/" in mime
-            ):
+            if mime and ("application/pdf" in mime or "epub" in mime or "ebook" in mime or "text/" in mime):
                 return True
             try:
                 # check common book/document extensions
@@ -5286,33 +4794,21 @@ async def api_search(
                         for r in book_results:
                             ref = {}
                             try:
-                                ref["chat_id"] = (
-                                    int(r.get("chat_id"))
-                                    if r.get("chat_id") is not None
-                                    else None
-                                )
+                                ref["chat_id"] = int(r.get("chat_id")) if r.get("chat_id") is not None else None
                             except Exception:
                                 ref["chat_id"] = None
                             try:
                                 ref["message_id"] = (
-                                    int(r.get("message_id"))
-                                    if r.get("message_id") is not None
-                                    else None
+                                    int(r.get("message_id")) if r.get("message_id") is not None else None
                                 )
                             except Exception:
                                 ref["message_id"] = None
                             try:
-                                ref["filename"] = (
-                                    r.get("filename") or r.get("file_name") or ""
-                                )
+                                ref["filename"] = r.get("filename") or r.get("file_name") or ""
                             except Exception:
                                 ref["filename"] = ""
                             try:
-                                ref["match_score"] = (
-                                    float(r.get("_score"))
-                                    if r.get("_score") is not None
-                                    else None
-                                )
+                                ref["match_score"] = float(r.get("_score")) if r.get("_score") is not None else None
                             except Exception:
                                 ref["match_score"] = None
                             ref["match_type"] = "export"
@@ -5320,9 +4816,7 @@ async def api_search(
                     except Exception:
                         md_line_refs = []
 
-                    chunks = chunk_lines_with_refs(
-                        lines, md_line_refs, CHUNK_CHAR_LIMIT
-                    )
+                    chunks = chunk_lines_with_refs(lines, md_line_refs, CHUNK_CHAR_LIMIT)
                     total_parts = len(chunks)
                     total_results = len(lines)
                     try:
@@ -5363,9 +4857,7 @@ async def api_search(
                                 or os.getenv("RENDER_EXTERNAL_URL")
                                 or f"http://localhost:{os.getenv('PORT', '8000')}"
                             )
-                            if api_base and not api_base.lower().startswith(
-                                ("http://", "https://")
-                            ):
+                            if api_base and not api_base.lower().startswith(("http://", "https://")):
                                 api_base = f"https://{api_base}"
                             try:
                                 from urllib.parse import urlparse
@@ -5374,12 +4866,9 @@ async def api_search(
                                 if (
                                     parsed.scheme == "http"
                                     and parsed.hostname
-                                    and parsed.hostname
-                                    not in ("localhost", "127.0.0.1")
+                                    and parsed.hostname not in ("localhost", "127.0.0.1")
                                 ):
-                                    api_base = api_base.replace(
-                                        "http://", "https://", 1
-                                    )
+                                    api_base = api_base.replace("http://", "https://", 1)
                             except Exception:
                                 pass
 
@@ -5388,16 +4877,10 @@ async def api_search(
                             # appears to be a public HTTPS host; otherwise prefer a
                             # telegraph token so we don't expose localhost URLs.
                             if str(public_first).lower().startswith("https://"):
-                                md_text = (
-                                    f"View formatted results: {public_first} (parts: {len(pages)})\n\n"
-                                    + md_text
-                                )
+                                md_text = f"View formatted results: {public_first} (parts: {len(pages)})\n\n" + md_text
                             else:
                                 tele_url = f"telegraph://{pages[0]}"
-                                md_text = (
-                                    f"Telegraph: {tele_url} (parts: {len(pages)})\n\n"
-                                    + md_text
-                                )
+                                md_text = f"Telegraph: {tele_url} (parts: {len(pages)})\n\n" + md_text
 
                             # if multiple pages, add parts list to md_text but prefer
                             # public HTTPS links; otherwise list telegraph tokens.
@@ -5409,23 +4892,17 @@ async def api_search(
                                         if str(purl).lower().startswith("https://"):
                                             parts_lines.append(f"{idx}) {purl}")
                                         else:
-                                            parts_lines.append(
-                                                f"{idx}) telegraph://{pid}"
-                                            )
+                                            parts_lines.append(f"{idx}) telegraph://{pid}")
                                     except Exception:
                                         parts_lines.append(f"{idx}) telegraph://{pid}")
                                 md_text = "\n".join(parts_lines) + "\n\n" + md_text
                         except Exception:
                             # fallback to telegraph-like token if env not present
                             tele_url = f"telegraph://{pages[0]}"
-                            md_text = (
-                                f"Telegraph: {tele_url} (parts: {len(pages)})\n\n"
-                                + md_text
-                            )
+                            md_text = f"Telegraph: {tele_url} (parts: {len(pages)})\n\n" + md_text
                             if len(pages) > 1:
                                 parts_lines = [f"Parts:"] + [
-                                    f"{idx}) telegraph://{pid}"
-                                    for idx, pid in enumerate(pages, start=1)
+                                    f"{idx}) telegraph://{pid}" for idx, pid in enumerate(pages, start=1)
                                 ]
                                 md_text = "\n".join(parts_lines) + "\n\n" + md_text
                     # optionally mark matched docs with telegraph page id
@@ -5655,9 +5132,7 @@ async def search_stream(
                 }
             }
         )
-    stages.append(
-        {"$search": {"compound": {"should": should_text_only, "minimumShouldMatch": 1}}}
-    )
+    stages.append({"$search": {"compound": {"should": should_text_only, "minimumShouldMatch": 1}}})
 
     def _stream_pipeline(stage):
         pipe = [
@@ -5678,12 +5153,8 @@ async def search_stream(
     cursor = None
     for _idx, _stage in enumerate(stages):
         try:
-            await coll.aggregate(_stream_pipeline(_stage) + [{"$limit": 1}]).to_list(
-                length=1
-            )
-            cursor = coll.aggregate(
-                _stream_pipeline(_stage), allowDiskUse=True, batchSize=per_batch
-            )
+            await coll.aggregate(_stream_pipeline(_stage) + [{"$limit": 1}]).to_list(length=1)
+            cursor = coll.aggregate(_stream_pipeline(_stage), allowDiskUse=True, batchSize=per_batch)
             break
         except Exception as _exc:
             if _idx == 0 and len(stages) > 1:
@@ -5694,9 +5165,7 @@ async def search_stream(
                     _exc,
                 )
                 continue
-            logger.exception(
-                "search_stream: atlas aggregation failed, falling back to legacy"
-            )
+            logger.exception("search_stream: atlas aggregation failed, falling back to legacy")
             break
 
     docs = []
@@ -5720,11 +5189,7 @@ async def search_stream(
                     {"trigrams": {"$in": q_tris}},
                 ]
                 + [
-                    {
-                        "title_tokens": {
-                            "$elemMatch": {"$regex": pattern, "$options": "i"}
-                        }
-                    }
+                    {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
                     for pattern in prefix_patterns(stream_tokens)
                 ]
                 + [
@@ -5735,9 +5200,7 @@ async def search_stream(
             if thread_id is not None:
                 try:
                     tid = int(thread_id)
-                    candidate_filter = {
-                        "$and": [candidate_filter, {"message_thread_id": tid}]
-                    }
+                    candidate_filter = {"$and": [candidate_filter, {"message_thread_id": tid}]}
                 except Exception:
                     pass
 
@@ -5764,9 +5227,7 @@ async def search_stream(
         except Exception:
             continue
     min_tier = resolve_min_tier(classified)
-    accepted = [
-        d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier)
-    ]
+    accepted = [d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier)]
     accepted.sort(
         key=lambda r: (
             tier_priority(r.get("_tier")),

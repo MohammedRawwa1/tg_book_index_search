@@ -30,11 +30,7 @@ async def send_markdown_chunks(
     chunks with `parse_mode="HTML"`, falling back to plain text on errors.
     """
     try:
-        MAX_MSG = (
-            int(max_msg)
-            if max_msg is not None
-            else int(getattr(settings, "MAX_MSG", 4000))
-        )
+        MAX_MSG = int(max_msg) if max_msg is not None else int(getattr(settings, "MAX_MSG", 4000))
     except Exception:
         MAX_MSG = 4000
 
@@ -74,9 +70,7 @@ async def send_markdown_chunks(
             chunks.append("\n".join(cur))
 
     for idx, chunk in enumerate(chunks):
-        text_md = (
-            (header_text + "\n\n" + chunk) if (idx == 0 and header_text) else chunk
-        )
+        text_md = (header_text + "\n\n" + chunk) if (idx == 0 and header_text) else chunk
         try:
             text_html = None
             # Unescape any Markdown-v1 backslash escapes that may have been
@@ -104,32 +98,20 @@ async def send_markdown_chunks(
                 # try to edit original message with first chunk
                 if idx == 0 and edit_msg:
                     try:
-                        await edit_msg.edit_text(
-                            text_html, reply_markup=reply_markup_obj, parse_mode="HTML"
-                        )
+                        await edit_msg.edit_text(text_html, reply_markup=reply_markup_obj, parse_mode="HTML")
                         continue
                     except Exception as e:
-                        logger.exception(
-                            "edit_text HTML failed (attempting plain fallback): {}", e
-                        )
+                        logger.exception("edit_text HTML failed (attempting plain fallback): {}", e)
                         try:
                             fallback_plain = (
                                 md_to_plain_text(text_md)
                                 if md_to_plain_text
-                                else (
-                                    unescape_for_plain_text(text_md)
-                                    if unescape_for_plain_text
-                                    else text_md
-                                )
+                                else (unescape_for_plain_text(text_md) if unescape_for_plain_text else text_md)
                             )
-                            await edit_msg.edit_text(
-                                fallback_plain, reply_markup=reply_markup_obj
-                            )
+                            await edit_msg.edit_text(fallback_plain, reply_markup=reply_markup_obj)
                             continue
                         except Exception as e2:
-                            logger.exception(
-                                "edit_text plain fallback also failed: {}", e2
-                            )
+                            logger.exception("edit_text plain fallback also failed: {}", e2)
                             pass
 
                 # send as new message
@@ -142,31 +124,21 @@ async def send_markdown_chunks(
                             parse_mode="HTML",
                         )
                     else:
-                        await client_obj.send_message(
-                            chat_id, text_html, parse_mode="HTML"
-                        )
+                        await client_obj.send_message(chat_id, text_html, parse_mode="HTML")
                     try:
                         await asyncio.sleep(0.12)
                     except Exception:
                         pass
                 except Exception as e:
-                    logger.exception(
-                        "send_message HTML failed; falling back to plain: {}", e
-                    )
+                    logger.exception("send_message HTML failed; falling back to plain: {}", e)
                     try:
                         plain = (
                             md_to_plain_text(text_md)
                             if md_to_plain_text
-                            else (
-                                unescape_for_plain_text(text_md)
-                                if unescape_for_plain_text
-                                else text_md
-                            )
+                            else (unescape_for_plain_text(text_md) if unescape_for_plain_text else text_md)
                         )
                         if idx == 0:
-                            await client_obj.send_message(
-                                chat_id, plain, reply_markup=reply_markup_obj
-                            )
+                            await client_obj.send_message(chat_id, plain, reply_markup=reply_markup_obj)
                         else:
                             await client_obj.send_message(chat_id, plain)
                         try:
@@ -180,17 +152,13 @@ async def send_markdown_chunks(
                 try:
                     if idx == 0 and edit_msg:
                         try:
-                            await edit_msg.edit_text(
-                                text_md, reply_markup=reply_markup_obj
-                            )
+                            await edit_msg.edit_text(text_md, reply_markup=reply_markup_obj)
                             continue
                         except Exception as e:
                             logger.exception("edit_text plain failed: {}", e)
                             pass
                     if idx == 0:
-                        await client_obj.send_message(
-                            chat_id, text_md, reply_markup=reply_markup_obj
-                        )
+                        await client_obj.send_message(chat_id, text_md, reply_markup=reply_markup_obj)
                     else:
                         await client_obj.send_message(chat_id, text_md)
                     try:
@@ -204,9 +172,7 @@ async def send_markdown_chunks(
             pass
 
 
-async def safe_edit_or_send(
-    client_obj: Client, edit_msg, orig_message: Message, text: str, **kwargs
-):
+async def safe_edit_or_send(client_obj: Client, edit_msg, orig_message: Message, text: str, **kwargs):
     """Try to edit `edit_msg`; on failure send a new message as a reply to `orig_message`.
 
     This ensures the user always receives feedback when edit fails (for example
@@ -217,18 +183,14 @@ async def safe_edit_or_send(
             await edit_msg.edit_text(text, **kwargs)
             return
     except Exception:
-        logger.exception(
-            "safe_edit_or_send: edit_text failed, will try sending new message"
-        )
+        logger.exception("safe_edit_or_send: edit_text failed, will try sending new message")
 
     try:
         if orig_message:
             await orig_message.reply_text(text, **kwargs)
             return
     except Exception:
-        logger.exception(
-            "safe_edit_or_send: reply_text failed, will try client.send_message"
-        )
+        logger.exception("safe_edit_or_send: reply_text failed, will try client.send_message")
 
     try:
         # fallback: send directly to chat id if available
@@ -271,11 +233,7 @@ async def iter_results(file_index, tokens, query, batch=100):
     # pass extension filter when configured to hide videos
     filters = None
     if not allow_video:
-        filters = {
-            "extension": {
-                "$nin": ["mp4", "mkv", "webm", "mov", "avi", "flv", "mpeg", "mpg"]
-            }
-        }
+        filters = {"extension": {"$nin": ["mp4", "mkv", "webm", "mov", "avi", "flv", "mpeg", "mpg"]}}
 
     rank_all = getattr(file_index, "rank_all", None)
     if rank_all is not None:
@@ -349,9 +307,7 @@ def build_line_ref(r, query: str) -> dict:
     except Exception:
         ref["chat_id"] = None
     try:
-        ref["message_id"] = (
-            int(r.get("message_id")) if r.get("message_id") is not None else None
-        )
+        ref["message_id"] = int(r.get("message_id")) if r.get("message_id") is not None else None
     except Exception:
         ref["message_id"] = None
     try:
@@ -359,9 +315,7 @@ def build_line_ref(r, query: str) -> dict:
     except Exception:
         ref["filename"] = ""
     try:
-        ref["match_score"] = (
-            float(r.get("_score")) if r.get("_score") is not None else None
-        )
+        ref["match_score"] = float(r.get("_score")) if r.get("_score") is not None else None
     except Exception:
         ref["match_score"] = None
     # Heuristic match_type
@@ -553,9 +507,7 @@ def register_search_handlers(client: Client, mongo):
         store = getattr(client, "_internal_page_store", None)
 
         if not store:
-            await safe_edit_or_send(
-                client, searching, message, t("no_page_store", lang)
-            )
+            await safe_edit_or_send(client, searching, message, t("no_page_store", lang))
             return
 
         pages = await save_pages(store, query, tokens, chunks, uid)
@@ -579,9 +531,7 @@ def register_search_handlers(client: Client, mongo):
                         pdoc = await store.get_page(pid)
                         part_content = ""
                         if pdoc:
-                            part_content = (
-                                pdoc.get("content") or pdoc.get("markdown") or ""
-                            )
+                            part_content = pdoc.get("content") or pdoc.get("markdown") or ""
                         combined_parts.append(part_content)
                     except Exception:
                         combined_parts.append("")
@@ -600,9 +550,7 @@ def register_search_handlers(client: Client, mongo):
                     else ""
                 )
                 try:
-                    chat_id_target = (
-                        message.chat.id if message and message.chat else None
-                    )
+                    chat_id_target = message.chat.id if message and message.chat else None
                     reply_markup_obj = InlineKeyboardMarkup(kb) if kb else None
                     await send_markdown_chunks(
                         client,
@@ -645,9 +593,7 @@ def register_search_handlers(client: Client, mongo):
                 pass
 
         try:
-            await searching.edit_text(
-                text, reply_markup=InlineKeyboardMarkup(kb), parse_mode="Markdown"
-            )
+            await searching.edit_text(text, reply_markup=InlineKeyboardMarkup(kb), parse_mode="Markdown")
         except Exception:
             # If editing the temporary 'searching' message fails, send the
             # rendered page as a fresh message so the user still receives it.
@@ -712,11 +658,7 @@ def register_search_handlers(client: Client, mongo):
             except Exception:
                 md_safe = content
 
-            header = (
-                "*" + t("results_header", query=query, total=count, lang=lang) + "*\n\n"
-                if query
-                else ""
-            )
+            header = "*" + t("results_header", query=query, total=count, lang=lang) + "*\n\n" if query else ""
             await send_markdown_chunks(
                 client,
                 message.chat.id,
@@ -779,9 +721,7 @@ def register_search_handlers(client: Client, mongo):
 
             text, kb = render_paginated_page(page, None)
 
-            await cq.message.edit_text(
-                text, reply_markup=InlineKeyboardMarkup(kb), parse_mode="Markdown"
-            )
+            await cq.message.edit_text(text, reply_markup=InlineKeyboardMarkup(kb), parse_mode="Markdown")
             await cq.answer()
             return
 

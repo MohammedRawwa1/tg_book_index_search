@@ -114,9 +114,7 @@ class InternalPageStore:
                 # Prefer chunking with refs when provided so we can persist
                 # exact per-line mappings for each saved part.
                 if line_refs:
-                    chunks_with_refs = chunk_lines_with_refs(
-                        lines, line_refs, CHUNK_CHAR_LIMIT
-                    )
+                    chunks_with_refs = chunk_lines_with_refs(lines, line_refs, CHUNK_CHAR_LIMIT)
                     if len(chunks_with_refs) > 1:
                         group_id = str(uuid.uuid4())
                         total_parts_calc = len(chunks_with_refs)
@@ -128,9 +126,7 @@ class InternalPageStore:
                                 "tokens": tokens,
                                 "content": chunk,
                                 "created_at": datetime.utcnow(),
-                                "created_by": int(created_by)
-                                if created_by is not None
-                                else None,
+                                "created_by": int(created_by) if created_by is not None else None,
                                 "meta_tags": tokens,
                                 "group": group_id,
                                 "part_index": int(idx),
@@ -179,9 +175,7 @@ class InternalPageStore:
                                 "tokens": tokens,
                                 "content": chunk,
                                 "created_at": datetime.utcnow(),
-                                "created_by": int(created_by)
-                                if created_by is not None
-                                else None,
+                                "created_by": int(created_by) if created_by is not None else None,
                                 "meta_tags": tokens,
                                 "group": group_id,
                                 "part_index": int(idx),
@@ -373,9 +367,7 @@ class InternalPageStore:
                 return True
             return False
         except Exception as e:
-            logger.exception(
-                "set_top_links: failed to set top_links for {}: {}", page_id, e
-            )
+            logger.exception("set_top_links: failed to set top_links for {}: {}", page_id, e)
             return False
 
 
@@ -433,9 +425,7 @@ class InMemoryInternalPageStore:
 
                 lines = (md_text or "").splitlines()
                 if line_refs:
-                    chunks_with_refs = chunk_lines_with_refs(
-                        lines, line_refs, CHUNK_CHAR_LIMIT
-                    )
+                    chunks_with_refs = chunk_lines_with_refs(lines, line_refs, CHUNK_CHAR_LIMIT)
                     if len(chunks_with_refs) > 1:
                         group_id = str(uuid.uuid4())
                         total_parts_calc = len(chunks_with_refs)
@@ -449,9 +439,7 @@ class InMemoryInternalPageStore:
                                 "content": chunk,
                                 "tokens": tokens,
                                 "created_at": datetime.utcnow(),
-                                "created_by": int(created_by)
-                                if created_by is not None
-                                else None,
+                                "created_by": int(created_by) if created_by is not None else None,
                                 "group": group_id,
                                 "part_index": int(idx),
                                 "total_parts": int(total_parts_calc),
@@ -500,9 +488,7 @@ class InMemoryInternalPageStore:
                                 "content": chunk,
                                 "tokens": tokens,
                                 "created_at": datetime.utcnow(),
-                                "created_by": int(created_by)
-                                if created_by is not None
-                                else None,
+                                "created_by": int(created_by) if created_by is not None else None,
                                 "group": group_id,
                                 "part_index": int(idx),
                                 "total_parts": int(total_parts_calc),

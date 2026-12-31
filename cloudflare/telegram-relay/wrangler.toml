@@ -1,0 +1,8 @@
+name = "tg-book-index-telegram-relay"
+main = "index.js"
+compatibility_date = "2026-12-30"
+
+[vars]
+UPSTREAM_ORIGIN = "https://tg-book-index-search-tkcj.onrender.com"
+WAKE_BUDGET_SECONDS = "45"
+FORWARD_TIMEOUT_SECONDS = "20"

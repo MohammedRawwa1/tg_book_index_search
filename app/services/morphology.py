@@ -104,9 +104,7 @@ def _variant_spellings(token: str) -> set[str]:
             else:
                 spellings.add(root + suffix)
     # Keep only candidates that the canonicalizer confirms as equivalent.
-    stem_spellings = {
-        spelling for spelling in spellings if spelling and fold(spelling) == stem
-    }
+    stem_spellings = {spelling for spelling in spellings if spelling and fold(spelling) == stem}
     for spelling in tuple(stem_spellings):
         for prefix in _PREFIXES:
             candidate = prefix + spelling
@@ -129,12 +127,7 @@ def _fold_once(word: str) -> str:
             continue
         base = word[: -len(suffix)] + replacement
         # running -> runn -> run, stopped -> stopp -> stop
-        if (
-            len(base) >= 4
-            and base[-1] == base[-2]
-            and base[-1] not in _VOWELS
-            and base[-1] not in _NO_UNDOUBLE
-        ):
+        if len(base) >= 4 and base[-1] == base[-2] and base[-1] not in _VOWELS and base[-1] not in _NO_UNDOUBLE:
             base = base[:-1]
         return base
     return word
@@ -291,11 +284,7 @@ def extends_query(query_token: str, doc_token: str) -> bool:
         return False
     if query_stem == doc_stem:
         return True
-    shorter, longer = (
-        (query_stem, doc_stem)
-        if len(query_stem) <= len(doc_stem)
-        else (doc_stem, query_stem)
-    )
+    shorter, longer = (query_stem, doc_stem) if len(query_stem) <= len(doc_stem) else (doc_stem, query_stem)
     return len(shorter) >= 5 and longer.startswith(shorter)
 
 
@@ -357,9 +346,7 @@ def variant_patterns(tokens: Iterable[str]) -> List[str]:
         token = str(token or "").strip().lower()
         if not token:
             continue
-        spellings = "|".join(
-            re.escape(spelling) for spelling in sorted(_variant_spellings(token))
-        )
+        spellings = "|".join(re.escape(spelling) for spelling in sorted(_variant_spellings(token)))
         patterns.append("^(?:" + spellings + ")$")
 
     seen = set()

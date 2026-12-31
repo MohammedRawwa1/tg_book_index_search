@@ -19,9 +19,7 @@ async def main():
     md = "\n".join(lines)
     print("Length of md:", len(md), "lines:", len(lines))
     try:
-        saved = await store.save_raw_page(
-            "autosplit_test", md, tokens=[], created_by=None
-        )
+        saved = await store.save_raw_page("autosplit_test", md, tokens=[], created_by=None)
         print("Saved page info:", saved)
         page = await store.get_page(saved.get("page_id"))
         print(

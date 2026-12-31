@@ -121,9 +121,7 @@ for qname, q in queries:
             doc.get("total_parts"),
         )
         content = doc.get("content") or doc.get("markdown") or ""
-        print(
-            " total_results:", doc.get("total_results"), " content_len:", len(content)
-        )
+        print(" total_results:", doc.get("total_results"), " content_len:", len(content))
         print(" content_preview:", (content[:300].replace("\n", "\\n")))
         lr = doc.get("line_refs") or []
         print(" line_refs_count:", len(lr))
@@ -145,9 +143,7 @@ for qname, q in queries:
         print("No telegraph_pages matching", qname, "found in", tele_db)
 
 if not found_any:
-    print(
-        "No matching telegraph_pages found for any query (searched: reading, reading skills, pdfcoffee, algebra)"
-    )
+    print("No matching telegraph_pages found for any query (searched: reading, reading skills, pdfcoffee, algebra)")
 
 # Check files collection for a few sample message ids mentioned in your snippet
 files_db = client[getattr(settings, "DB_NAME", "tg_index")]

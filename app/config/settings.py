@@ -137,12 +137,8 @@ settings = Settings(
     # lowercase variants); skips blank values and strips surrounding quotes.
     MONGO_URI=resolve_mongo_uri(),
     # Accept either `DB_NAME` or the older `MONGODB_NAME`/`MONGO_DB_NAME` env names
-    DB_NAME=os.getenv(
-        "DB_NAME", os.getenv("MONGODB_NAME", os.getenv("MONGO_DB_NAME", "tg_index"))
-    ),
-    TARGET_CHAT_ID=int(os.getenv("TARGET_CHAT_ID", "0"))
-    if os.getenv("TARGET_CHAT_ID")
-    else None,
+    DB_NAME=os.getenv("DB_NAME", os.getenv("MONGODB_NAME", os.getenv("MONGO_DB_NAME", "tg_index"))),
+    TARGET_CHAT_ID=int(os.getenv("TARGET_CHAT_ID", "0")) if os.getenv("TARGET_CHAT_ID") else None,
     # Mongo connection timeout in milliseconds for server selection/ping
     MONGO_CONNECT_TIMEOUT_MS=int(os.getenv("MONGO_CONNECT_TIMEOUT_MS", "10000")),
     LOG_LEVEL=os.getenv("LOG_LEVEL", "INFO"),
@@ -150,9 +146,7 @@ settings = Settings(
     BOT_OWNER=int(_owner_env) if _owner_env else None,
     SEARCH_COOLDOWN=int(os.getenv("SEARCH_COOLDOWN", "3")),
     MAX_QUERY_LEN=int(os.getenv("MAX_QUERY_LEN", "64")),
-    DELETE_COMMANDS=(
-        os.getenv("DELETE_COMMANDS", "false").lower() in ("1", "true", "yes")
-    ),
+    DELETE_COMMANDS=(os.getenv("DELETE_COMMANDS", "false").lower() in ("1", "true", "yes")),
     TELEGRAPH_DB=os.getenv("TELEGRAPH_DB", "book_db"),
     TELEGRAPH_API_TOKEN=os.getenv("TELEGRAPH_API_TOKEN", None),
     DIAG_SECRET=os.getenv("DIAG_SECRET", None),

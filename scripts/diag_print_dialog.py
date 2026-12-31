@@ -12,11 +12,7 @@ async def main():
     # stored in this repo. Read them before creating the client so a run with
     # nothing configured never touches Telegram.
     raw_target = os.getenv("DIAG_TARGET_CHAT_ID")
-    target = (
-        int(raw_target)
-        if raw_target and raw_target.lstrip("-").isdigit()
-        else raw_target
-    )
+    target = int(raw_target) if raw_target and raw_target.lstrip("-").isdigit() else raw_target
     target_title = os.getenv("DIAG_TARGET_TITLE") or None
     if target is None and not target_title:
         print("Set DIAG_TARGET_CHAT_ID and/or DIAG_TARGET_TITLE; nothing to look for.")
@@ -88,20 +84,14 @@ async def main():
                     ahash = getattr(chat, "access_hash", None)
                     print("access_hash attribute:", ahash)
                     if ahash:
-                        input_channel = types.InputChannel(
-                            channel_id=abs(aid), access_hash=ahash
-                        )
+                        input_channel = types.InputChannel(channel_id=abs(aid), access_hash=ahash)
                         try:
-                            full = await client.invoke(
-                                functions.channels.GetFullChannel(channel=input_channel)
-                            )
+                            full = await client.invoke(functions.channels.GetFullChannel(channel=input_channel))
                             print("GetFullChannel success:", full)
                         except Exception as e:
                             print("GetFullChannel error:", type(e), e)
                     else:
-                        print(
-                            "No access_hash on chat; trying raw messages.GetDialogs() to inspect raw chat objects"
-                        )
+                        print("No access_hash on chat; trying raw messages.GetDialogs() to inspect raw chat objects")
                         try:
                             res = await client.invoke(
                                 functions.messages.GetDialogs(

@@ -266,11 +266,7 @@ def classify_match(
     # Only tokens with no exact form are considered. Family matches count as
     # matches, so the whole merged family sits in the same tier as the literal
     # hits instead of being dropped or pushed past the last page of results.
-    family_matched = {
-        q
-        for q in q_set - exact_matched
-        if any(_extends_query(q, d) for d in doc_token_set)
-    }
+    family_matched = {q for q in q_set - exact_matched if any(_extends_query(q, d) for d in doc_token_set)}
     matched = len(exact_matched) + len(family_matched)
     coverage = matched / float(len(q_set)) if q_set else 0.0
     # remembered for the caller: word-family hits can be lifted into the first
@@ -295,11 +291,7 @@ def classify_match(
     except Exception:
         doc_norm = title_str
     if q_norm:
-        if (
-            q_norm == fname_norm
-            or q_norm == doc_norm
-            or (title_str and q_norm == title_str)
-        ):
+        if q_norm == fname_norm or q_norm == doc_norm or (title_str and q_norm == title_str):
             return MatchInfo("exact", 1.0, matched, {"filename": fname_norm == q_norm})
         # full-title prefix: the normalized name starts with the full query and
         # only a short run of release-junk tokens follows (e.g. "...mkv").
@@ -309,9 +301,7 @@ def classify_match(
                 if cand.startswith(q_norm + " "):
                     remainder = cand[len(q_norm) :].strip().split()
                     if 0 < len(remainder) <= 2:
-                        return MatchInfo(
-                            "exact", 1.0, matched, {"filename_prefix": True}
-                        )
+                        return MatchInfo("exact", 1.0, matched, {"filename_prefix": True})
 
     # --- phrase: all tokens as a contiguous sequence in the title ---
     if len(q_tokens) >= 2 and is_contiguous_phrase(q_tokens, doc_titles):
@@ -348,9 +338,7 @@ def classify_match(
     except Exception:
         sim = 0.0
     has_one_edit_token = any(
-        _one_edit_apart(query_token, doc_token)
-        for query_token in q_set
-        for doc_token in title_set | aux_set
+        _one_edit_apart(query_token, doc_token) for query_token in q_set for doc_token in title_set | aux_set
     )
     if sim >= TRIGRAM_MIN_SIM and has_one_edit_token:
         # A multi-word query only accepts a typo document that already matches
@@ -401,9 +389,7 @@ def compute_search_score(
 
     # quality / codec matches
     try:
-        q_quality = q_set & set(
-            str(t).lower() for t in (doc.get("quality_tokens") or [])
-        )
+        q_quality = q_set & set(str(t).lower() for t in (doc.get("quality_tokens") or []))
         fine += len(q_quality) * float(w.get("quality", 1.0))
     except Exception:
         pass
@@ -528,9 +514,7 @@ def promote_family_matches(
             for form in forms:
                 form_docs.setdefault(form, []).append(doc)
         promoted_ids = set()
-        for _form, docs in sorted(
-            form_docs.items(), key=lambda kv: (len(kv[1]), kv[0])
-        ):
+        for _form, docs in sorted(form_docs.items(), key=lambda kv: (len(kv[1]), kv[0])):
             new_docs = [d for d in docs if id(d) not in promoted_ids]
             # Whole forms only: skipping an oversized form keeps a common
             # stem from crowding out the rare variants behind it.
@@ -565,9 +549,7 @@ def accepts_tier(tier: str, min_tier: str) -> bool:
         return False
 
 
-def resolve_min_tier(
-    classified: Sequence[Dict[str, Any]], start_tier: Optional[str] = None
-) -> str:
+def resolve_min_tier(classified: Sequence[Dict[str, Any]], start_tier: Optional[str] = None) -> str:
     """Walk the tier ladder from `start_tier` toward lower precision.
 
     Starting at `start_tier` (default SEARCH_MIN_TIER), accept the most
@@ -659,9 +641,7 @@ def filter_by_tier(
     classified = []
     for doc in docs or []:
         try:
-            match = classify_match(
-                q_text, q_tokens, doc, q_tris, allow_broad=allow_broad
-            )
+            match = classify_match(q_text, q_tokens, doc, q_tris, allow_broad=allow_broad)
             if match.tier == NONE_TIER:
                 continue
             doc["_tier"] = match.tier
@@ -671,7 +651,5 @@ def filter_by_tier(
             continue
 
     min_tier = resolve_min_tier(classified, start_tier=start_tier)
-    accepted = [
-        d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier)
-    ]
+    accepted = [d for d in classified if accepts_tier(d.get("_tier", NONE_TIER), min_tier)]
     return accepted, min_tier

@@ -45,12 +45,8 @@ def build_query():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--preview", type=int, default=10, help="How many example docs to show"
-    )
-    parser.add_argument(
-        "--delete", action="store_true", help="Delete matching documents (irreversible)"
-    )
+    parser.add_argument("--preview", type=int, default=10, help="How many example docs to show")
+    parser.add_argument("--delete", action="store_true", help="Delete matching documents (irreversible)")
     parser.add_argument(
         "--yes",
         action="store_true",

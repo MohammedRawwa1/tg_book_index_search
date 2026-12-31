@@ -21,11 +21,7 @@ def register_admin_handlers(client: Client, mongo):
     """
 
     def _is_owner(user_id: Optional[int]) -> bool:
-        return (
-            settings.OWNER_ID is not None
-            and user_id is not None
-            and int(user_id) == int(settings.OWNER_ID)
-        )
+        return settings.OWNER_ID is not None and user_id is not None and int(user_id) == int(settings.OWNER_ID)
 
     # Ensure admin task storage
     if not hasattr(client, "_admin_tasks"):
@@ -44,9 +40,7 @@ def register_admin_handlers(client: Client, mongo):
         dups = files_col.count_documents({"is_duplicate": True})
         last = state.get("last_message_id", "N/A")
 
-        await message.reply_text(
-            f"Total files: {total}\nDuplicates: {dups}\nLast indexed: {last}"
-        )
+        await message.reply_text(f"Total files: {total}\nDuplicates: {dups}\nLast indexed: {last}")
 
     # --- /health ---
     @client.on_message(filters.command("health"))
@@ -68,9 +62,7 @@ def register_admin_handlers(client: Client, mongo):
 
         args = message.text.split(maxsplit=1)
         if len(args) == 1:
-            return await message.reply_text(
-                "Usage: /reindex <chat_id>\nExample: /reindex -1001234567890"
-            )
+            return await message.reply_text("Usage: /reindex <chat_id>\nExample: /reindex -1001234567890")
 
         try:
             target_chat_id = int(args[1].strip())
@@ -78,9 +70,7 @@ def register_admin_handlers(client: Client, mongo):
             return await message.reply_text("Invalid chat ID")
 
         await message.reply_text(f"Starting backfill for {target_chat_id}")
-        asyncio.get_running_loop().create_task(
-            backfill_history(client, mongo, target_chat_id)
-        )
+        asyncio.get_running_loop().create_task(backfill_history(client, mongo, target_chat_id))
 
     # --- /clear_all ---
     @client.on_message(filters.command("clear_all"))
@@ -148,11 +138,7 @@ async def handle_admin_callback(client: Client, cq: CallbackQuery):
     mongo = getattr(client, "_mongo", None)
 
     def _is_owner(user_id):
-        return (
-            settings.OWNER_ID is not None
-            and user_id is not None
-            and int(user_id) == int(settings.OWNER_ID)
-        )
+        return settings.OWNER_ID is not None and user_id is not None and int(user_id) == int(settings.OWNER_ID)
 
     data = cq.data or ""
 
@@ -182,9 +168,7 @@ async def handle_admin_callback(client: Client, cq: CallbackQuery):
                             pass
                     performed = True
                 except Exception:
-                    logger.exception(
-                        "Admin clear: attached mongo delete/drop failed, will fallback to async client"
-                    )
+                    logger.exception("Admin clear: attached mongo delete/drop failed, will fallback to async client")
 
             if not performed:
                 # Fallback: create a temporary AsyncIOMotorClient and perform action
@@ -209,9 +193,7 @@ async def handle_admin_callback(client: Client, cq: CallbackQuery):
                         pass
                     performed = True
                 except Exception:
-                    logger.exception(
-                        "Admin clear: fallback AsyncIOMotorClient operation failed"
-                    )
+                    logger.exception("Admin clear: fallback AsyncIOMotorClient operation failed")
 
             # Report results to user
             if action == "delete":
@@ -247,9 +229,7 @@ async def handle_admin_callback(client: Client, cq: CallbackQuery):
         if target in tasks and not tasks[target].done():
             return await cq.answer("Already running", show_alert=True)
 
-        task = asyncio.get_running_loop().create_task(
-            backfill_history(client, mongo, target)
-        )
+        task = asyncio.get_running_loop().create_task(backfill_history(client, mongo, target))
         tasks[target] = task
         await cq.answer("Started")
 

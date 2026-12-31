@@ -19,6 +19,7 @@ token is rejected or the service never answered, so the workflow shows it.
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -64,17 +65,26 @@ def fail(message):
     print(f"::error::{message}")
 
 
+_TOKEN_RE = re.compile(r"\d{6,12}:[A-Za-z0-9_-]{30,}")
+
+
+def normalize_token(raw: str) -> str:
+    """Recover the token from common paste shapes: quotes, a 'bot' prefix, an env line or a URL."""
+    text = (raw or "").strip()
+    match = _TOKEN_RE.search(text)
+    return match.group(0) if match else text.strip("'\"")
+
+
 def main() -> int:
-    token = (os.environ.get("BOT_TOKEN") or "").strip()
+    raw_token = os.environ.get("BOT_TOKEN") or ""
+    token = normalize_token(raw_token)
     base = (os.environ.get("SERVICE_URL") or "").strip().rstrip("/")
     lookback = float(os.environ.get("LOOKBACK_MINUTES", "30")) * 60
     timeout = float(os.environ.get("WAKE_TIMEOUT_SECONDS", "120"))
     attempts = max(1, int(os.environ.get("WAKE_ATTEMPTS", "3")))
 
     if not token or not base:
-        notice(
-            "BOT_TOKEN secret or SERVICE_URL variable is not set for this repository - skipping, nothing was woken."
-        )
+        notice("BOT_TOKEN secret or SERVICE_URL variable is not set for this repository - skipping, nothing was woken.")
         return 0
 
     status, body, _ = fetch(f"https://api.telegram.org/bot{token}/getWebhookInfo", 20)
@@ -84,9 +94,13 @@ def main() -> int:
         except ValueError:
             description = body
         if status == 401:
+            hint = (
+                f" [token len={len(token)}, format_ok={bool(_TOKEN_RE.fullmatch(token))}, "
+                f"cleaned={str(token != raw_token.strip()).lower()}]"
+            )
             fail(
                 "Telegram rejected BOT_TOKEN (401): the bot was deleted or its token revoked. Nothing can be "
-                "delivered to it, so no ping can wake the service. Set BOT_TOKEN to the current BotFather token."
+                "delivered to it, so no ping can wake the service. Set BOT_TOKEN to the current BotFather token." + hint
             )
         else:
             fail(f"getWebhookInfo failed: HTTP {status} {description}")
@@ -123,15 +137,11 @@ def main() -> int:
 
     recent_error = error_age is not None and error_age < lookback
     if pending <= 0 and not recent_error:
-        notice(
-            "Nothing pending and no recent delivery error - not knocking, so the instance stays spun down."
-        )
+        notice("Nothing pending and no recent delivery error - not knocking, so the instance stays spun down.")
         return 0
 
     reason = (
-        f"{pending} pending update(s)"
-        if pending > 0
-        else f"delivery failed {int(error_age or 0)}s ago ({last_error})"
+        f"{pending} pending update(s)" if pending > 0 else f"delivery failed {int(error_age or 0)}s ago ({last_error})"
     )
     print(f"\nknocking on {base}/health/live because of {reason}")
 
@@ -140,9 +150,7 @@ def main() -> int:
     elapsed = 0.0
     for attempt in range(1, attempts + 1):
         status, body, elapsed = fetch(base + "/health/live", timeout)
-        print(
-            f"  attempt {attempt}/{attempts}: status={status} in {elapsed:.1f}s body={body[:160]!r}"
-        )
+        print(f"  attempt {attempt}/{attempts}: status={status} in {elapsed:.1f}s body={body[:160]!r}")
         if status == 200:
             notice(f"woke {service_host} in {elapsed:.1f}s ({reason})")
             return 0

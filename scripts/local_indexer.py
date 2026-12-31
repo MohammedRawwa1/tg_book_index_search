@@ -195,18 +195,14 @@ def _norm_from_filename(filename: str) -> str:
     return normalize_text(s)
 
 
-def norm_filename_for(
-    filename: str, token_struct: Optional[Dict[str, Any]] = None
-) -> str:
+def norm_filename_for(filename: str, token_struct: Optional[Dict[str, Any]] = None) -> str:
     """Dedupe key for a file, same rule as the bot's FileIndex.upsert_file.
 
     Title tokens come first because they already drop the extension and release
     junk, so "Movie.mp4" and "Movie.mp4.mp4" collapse to the same key; otherwise
     fall back to the normalized filename.
     """
-    tokens = [
-        str(t).lower() for t in ((token_struct or {}).get("title_tokens") or []) if t
-    ]
+    tokens = [str(t).lower() for t in ((token_struct or {}).get("title_tokens") or []) if t]
     if tokens:
         return " ".join(tokens)
     return _norm_from_filename(filename)
@@ -265,9 +261,7 @@ def ffprobe_info(path: Path) -> Dict[str, Optional[Any]]:
         return {}
 
 
-def create_thumbnail(
-    path: Path, thumb_path: Path, time_offset: str = "00:00:01"
-) -> bool:
+def create_thumbnail(path: Path, thumb_path: Path, time_offset: str = "00:00:01") -> bool:
     """Create a single-frame thumbnail with ffmpeg. Returns True on success."""
     try:
         cmd = [
@@ -324,9 +318,7 @@ def load_index(index_path: Path) -> Dict[str, Any]:
     return data
 
 
-def scan_directory(
-    root: Path, index_path: Path, thumbs_dir: Path, recursive: bool = True
-) -> None:
+def scan_directory(root: Path, index_path: Path, thumbs_dir: Path, recursive: bool = True) -> None:
     exts = {".mp4", ".mkv", ".webm", ".avi", ".mov"}
     files: List[Dict[str, Any]] = []
     if recursive:
@@ -380,9 +372,7 @@ def scan_directory(
     print(f"Indexed {len(files)} files -> {index_path}")
 
 
-def search_index(
-    index_path: Path, query: str, page: int = 1, per_page: int = 10
-) -> Dict[str, Any]:
+def search_index(index_path: Path, query: str, page: int = 1, per_page: int = 10) -> Dict[str, Any]:
     idx = load_index(index_path)
     docs = [d for d in (idx.get("files") or []) if isinstance(d, dict)]
     tokens = tokenize_query(query)
@@ -398,11 +388,7 @@ def search_index(
     def _family_hits(doc_titles: List[str]) -> int:
         # exact / same-word-form first, then the whole word family: "read"
         # also finds "reading"/"reader"/"readme"
-        return sum(
-            1
-            for t in tokens
-            if any(_token_related(t, d) or _extends_query(t, d) for d in doc_titles)
-        )
+        return sum(1 for t in tokens if any(_token_related(t, d) or _extends_query(t, d) for d in doc_titles))
 
     for doc in docs:
         try:
@@ -548,9 +534,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     scan_p.add_argument("--root", required=True, help="Directory to scan")
     scan_p.add_argument("--index", required=True, help="Path to write index JSON")
     scan_p.add_argument("--thumbs", required=True, help="Directory to store thumbnails")
-    scan_p.add_argument(
-        "--no-recursive", dest="recursive", action="store_false", default=True
-    )
+    scan_p.add_argument("--no-recursive", dest="recursive", action="store_false", default=True)
 
     search_p = sub.add_parser("search", help="Search an existing index")
     search_p.add_argument("--index", required=True, help="Index JSON path")
@@ -558,15 +542,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     search_p.add_argument("--page", type=int, default=1)
     search_p.add_argument("--per-page", type=int, default=10)
 
-    export_p = sub.add_parser(
-        "export", help="Export matching entries as Markdown links"
-    )
+    export_p = sub.add_parser("export", help="Export matching entries as Markdown links")
     export_p.add_argument("--index", required=True, help="Index JSON path")
     export_p.add_argument("--query", required=False, help="Search query")
     export_p.add_argument("--output", required=False, help="Write markdown to file")
-    export_p.add_argument(
-        "--all", action="store_true", help="Export entire index if set"
-    )
+    export_p.add_argument("--all", action="store_true", help="Export entire index if set")
     export_p.add_argument("--per-page", type=int, default=100)
 
     args = p.parse_args(argv)
@@ -584,13 +564,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not index_path.exists():
             print("Index not found:", index_path)
             return 2
-        res = search_index(
-            index_path, args.query, page=args.page, per_page=args.per_page
-        )
+        res = search_index(index_path, args.query, page=args.page, per_page=args.per_page)
         print(f"Results: {res.get('total', 0)}")
-        for i, r in enumerate(
-            res.get("results", []), start=1 + (args.page - 1) * args.per_page
-        ):
+        for i, r in enumerate(res.get("results", []), start=1 + (args.page - 1) * args.per_page):
             fname = r.get("filename", "-")
             display = fname if len(fname) <= 120 else fname[:117] + "..."
             print(f"{i}) {display} [{r.get('_score', 0):.1f}] — {r.get('path')}")
@@ -603,13 +579,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         out_path = Path(args.output) if getattr(args, "output", None) else None
         # if --all provided or no query specified, export entire index
         if getattr(args, "all", False) or not getattr(args, "query", None):
-            export_markdown(
-                index_path, query=None, output=out_path, per_page=args.per_page
-            )
+            export_markdown(index_path, query=None, output=out_path, per_page=args.per_page)
         else:
-            export_markdown(
-                index_path, query=args.query, output=out_path, per_page=args.per_page
-            )
+            export_markdown(index_path, query=args.query, output=out_path, per_page=args.per_page)
         return 0
     else:
         p.print_help()

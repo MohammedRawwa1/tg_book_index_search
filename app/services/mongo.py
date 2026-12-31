@@ -24,12 +24,7 @@ class MongoService:
     def connect(self):
         def _uses_tls(uri: str) -> bool:
             u = uri.lower()
-            return (
-                u.startswith("mongodb+srv://")
-                or "tls=true" in u
-                or "ssl=true" in u
-                or "mongodb.net" in u
-            )
+            return u.startswith("mongodb+srv://") or "tls=true" in u or "ssl=true" in u or "mongodb.net" in u
 
         try:
             if not self.uri:
@@ -118,10 +113,7 @@ class MongoService:
                 {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
                 for pattern in prefix_patterns(tokens)
             ]
-            + [
-                {"filename": {"$regex": pattern, "$options": "i"}}
-                for pattern in prefix_patterns(tokens, boundary=True)
-            ]
+            + [{"filename": {"$regex": pattern, "$options": "i"}} for pattern in prefix_patterns(tokens, boundary=True)]
         }
         text_query = {"$text": {"$search": query}}
         final_query = {"$or": [token_query, text_query]}
@@ -170,10 +162,7 @@ class MongoService:
                 {"title_tokens": {"$elemMatch": {"$regex": pattern, "$options": "i"}}}
                 for pattern in prefix_patterns(tokens)
             ]
-            + [
-                {"filename": {"$regex": pattern, "$options": "i"}}
-                for pattern in prefix_patterns(tokens, boundary=True)
-            ]
+            + [{"filename": {"$regex": pattern, "$options": "i"}} for pattern in prefix_patterns(tokens, boundary=True)]
         }
         projection = {"_id": 0, "filename": 1, "chat_id": 1, "message_id": 1}
 
